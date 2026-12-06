@@ -13,7 +13,6 @@ use boring::{
     nid::Nid,
     pkey::{Id, PKey, Private},
     rsa::Rsa,
-    stack::Stack,
     x509::{X509Req, X509},
 };
 use color_eyre::eyre::{eyre, Result};
@@ -25,6 +24,7 @@ use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use x509_parser::{
     certificate::X509Certificate,
+    certification_request::X509CertificationRequest,
     extensions::{GeneralName, ParsedExtension},
     oid_registry::{OID_X509_EXT_AUTHORITY_KEY_IDENTIFIER, OID_X509_EXT_SUBJECT_KEY_IDENTIFIER},
     prelude::FromDer,
@@ -159,18 +159,24 @@ impl From<&X509Certificate<'_>> for Subject {
     }
 }
 
-impl From<&X509Req> for Subject {
-    fn from(csr: &X509Req) -> Self {
-        let sans = csr
-            .subject_alt_names()
-            .map(|opt_sans| opt_sans.map(Sans::from))
-            .unwrap_or_default()
-            .unwrap_or_default();
+impl From<&X509CertificationRequest<'_>> for Subject {
+    fn from(csr: &X509CertificationRequest) -> Self {
+        // Like boring's `X509ReqRef::subject_alt_names`, use the first
+        // subject *or issuer* alternative name extension.
+        let general_names = csr.requested_extensions().and_then(|mut extensions| {
+            extensions.find_map(|extension| match extension {
+                ParsedExtension::SubjectAlternativeName(san) => Some(&san.general_names),
+                ParsedExtension::IssuerAlternativeName(ian) => Some(&ian.general_names),
+                _ => None,
+            })
+        });
 
         Subject {
-            name: csr.subject_name().print_ex(0).unwrap(),
+            name: name::format_name(&csr.certification_request_info.subject),
             ski: None,
-            sans,
+            sans: general_names
+                .map(|names| Sans::from(names.as_slice()))
+                .unwrap_or_default(),
         }
     }
 }
@@ -336,13 +342,6 @@ impl From<&[GeneralName<'_>]> for Sans {
     }
 }
 
-impl From<Stack<boring::x509::GeneralName>> for Sans {
-    fn from(stack: Stack<boring::x509::GeneralName>) -> Self {
-        let sans: Vec<_> = stack.into_iter().map(San::from).collect();
-        Sans::from(sans)
-    }
-}
-
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum San {
@@ -366,26 +365,6 @@ impl San {
             GeneralName::URI(uri) => San::Uri(uri.to_string()),
             _ => return None,
         })
-    }
-}
-
-impl From<boring::x509::GeneralName> for San {
-    fn from(value: boring::x509::GeneralName) -> Self {
-        if let Some(dns) = value.dnsname() {
-            San::Dns(dns.to_string())
-        } else if let Some(ip) = value.ipaddress() {
-            San::Ip(if ip.len() == 4 {
-                IpAddr::from(<[u8; 4]>::try_from(ip).unwrap())
-            } else {
-                IpAddr::from(<[u8; 16]>::try_from(ip).unwrap())
-            })
-        } else if let Some(email) = value.email() {
-            San::Email(email.to_string())
-        } else if let Some(uri) = value.uri() {
-            San::Uri(uri.to_string())
-        } else {
-            unreachable!()
-        }
     }
 }
 
@@ -648,58 +627,40 @@ impl From<Rsa<Private>> for SimplePrivateKey {
     }
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Default, Debug, Clone, Serialize)]
 pub struct SimpleCsr {
     pub subject: Subject,
     pub public_key: SimplePublicKey,
     pub signature: Signature,
     pub pem: String,
-    #[serde(skip)]
-    pub _csr: X509Req,
 }
 
-impl fmt::Debug for SimpleCsr {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SimpleCsr")
-            .field("subject", &self.subject)
-            .field("public_key", &self.public_key)
-            .field("signature", &self.signature)
-            .field("pem", &self.pem)
-            .finish()
-    }
-}
+impl SimpleCsr {
+    /// Parses a DER encoded PKCS#10 certification request.
+    pub fn from_der(der: &[u8]) -> Result<Self> {
+        let (_, csr) = X509CertificationRequest::from_der(der)
+            .map_err(|e| eyre!("parsing certificate request: {e}"))?;
+        let algorithm = csr.signature_algorithm.algorithm.to_id_string();
 
-impl Default for SimpleCsr {
-    fn default() -> Self {
-        Self {
-            subject: Default::default(),
-            public_key: Default::default(),
-            signature: Default::default(),
-            pem: Default::default(),
-            _csr: X509Req::builder().unwrap().build(),
-        }
+        Ok(SimpleCsr {
+            subject: Subject::from(&csr),
+            public_key: SimplePublicKey::from_spki_der(
+                csr.certification_request_info.subject_pki.raw,
+            )?,
+            signature: Signature {
+                algorithm: ObjectName::lookup_or_undef(&algorithm)
+                    .short_name()
+                    .to_string(),
+                value: hex::encode(&csr.signature_value.data),
+            },
+            pem: encode_pem("CERTIFICATE REQUEST", der),
+        })
     }
 }
 
 impl From<X509Req> for SimpleCsr {
     fn from(csr: X509Req) -> Self {
-        let subject = Subject::from(&csr);
-        let public_key = csr.public_key().unwrap().public_key_to_der().unwrap();
-        let public_key = SimplePublicKey::from_spki_der(&public_key).unwrap();
-        let (sig_alg, sig) = csr.signature().unwrap();
-
-        let csr = SimpleCsr {
-            subject,
-            public_key,
-            signature: Signature {
-                algorithm: sig_alg.object().nid().short_name().unwrap().to_string(),
-                value: hex::encode(sig.as_slice()),
-            },
-            pem: encode_pem("CERTIFICATE REQUEST", &csr.to_der().unwrap()),
-            _csr: csr,
-        };
-
-        csr
+        Self::from_der(&csr.to_der().unwrap()).unwrap()
     }
 }
 
