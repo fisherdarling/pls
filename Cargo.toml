@@ -40,6 +40,7 @@ p384 = { version = "0.13", default-features = false, features = ["arithmetic"] }
 p521 = { version = "0.13", default-features = false, features = ["arithmetic"] }
 pkcs1 = { version = "0.7", default-features = false }
 pkcs8 = { version = "0.10", default-features = false }
+primeorder = "0.13"
 regex = "1.11.1"
 sec1 = { version = "0.7", default-features = false, features = ["der"] }
 serde = { version = "1.0.217", features = ["derive"] }

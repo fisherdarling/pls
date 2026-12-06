@@ -4,16 +4,18 @@
 use color_eyre::eyre::{bail, ensure, eyre, Result};
 use der::{
     asn1::{AnyRef, BitStringRef, ObjectIdentifier, OctetStringRef, UintRef},
-    Decode, Encode, Reader, SliceReader, Tag, TagNumber,
+    Decode, Encode, Reader, SliceReader, Tag, TagNumber, Tagged,
 };
 use num_bigint::BigUint;
 use p256::elliptic_curve::{
+    ff::{Field, PrimeField},
     generic_array::typenum::Unsigned,
     sec1::{FromEncodedPoint, ModulusSize, ToEncodedPoint},
     CurveArithmetic, FieldBytes, FieldBytesSize, PublicKey, SecretKey,
 };
 use pkcs1::RsaPrivateKey;
 use pkcs8::{AlgorithmIdentifierRef, PrivateKeyInfo};
+use primeorder::PrimeCurveParams;
 
 use super::{
     bignum,
@@ -300,10 +302,70 @@ fn explicit<'a>(reader: &mut impl Reader<'a>, number: u8) -> der::Result<Option<
 
 /// The curve of `ECParameters`, like `EC_KEY_parse_parameters`.
 fn curve_from_parameters(params: AnyRef) -> Result<Curve> {
+    if params.tag() == Tag::Sequence {
+        return curve_from_explicit_parameters(params);
+    }
     let oid = params
         .decode_as::<ObjectIdentifier>()
-        .map_err(|_| eyre!("EC private key without a named curve"))?;
+        .map_err(|e| eyre!("parsing EC parameters: {e}"))?;
     Curve::from_oid(&oid.to_string())
+}
+
+/// The curve of explicit `SpecifiedECDomain` parameters (RFC 3279), as
+/// OpenSSL can write them. Like BoringSSL, only those of a named curve are
+/// supported.
+fn curve_from_explicit_parameters(params: AnyRef) -> Result<Curve> {
+    const PRIME_FIELD: &str = "1.2.840.10045.1.1";
+    // Leading zeros don't matter: some OpenSSL versions leave them out of a
+    // and b.
+    let int = BigUint::from_bytes_be;
+
+    let parse = |reader: &mut SliceReader| {
+        if u8::decode(reader)? != 1 {
+            return Err(Tag::Integer.value_error());
+        }
+        let prime = reader.sequence(|field| {
+            if ObjectIdentifier::decode(field)?.to_string() != PRIME_FIELD {
+                return Err(Tag::ObjectIdentifier.value_error());
+            }
+            Ok(int(UintRef::decode(field)?.as_bytes()))
+        })?;
+        let [a, b] = reader.sequence(|curve| {
+            let a = int(OctetStringRef::decode(curve)?.as_bytes());
+            let b = int(OctetStringRef::decode(curve)?.as_bytes());
+            // An optional seed, which is ignored.
+            if !curve.is_finished() {
+                AnyRef::decode(curve)?.tag().assert_eq(Tag::BitString)?;
+            }
+            Ok([a, b])
+        })?;
+        // The generator, which must be uncompressed.
+        let [x, y] = match OctetStringRef::decode(reader)?.as_bytes() {
+            [0x04, point @ ..] if point.len() % 2 == 0 => {
+                let (x, y) = point.split_at(point.len() / 2);
+                [int(x), int(y)]
+            }
+            _ => return Err(Tag::OctetString.value_error()),
+        };
+        let order = int(UintRef::decode(reader)?.as_bytes());
+        // The cofactor is optional, but must be 1 if given.
+        if !reader.is_finished() {
+            let cofactor = AnyRef::decode(reader)?;
+            cofactor.tag().assert_eq(Tag::Integer)?;
+            if cofactor.value() != [1] {
+                return Err(Tag::Integer.value_error());
+            }
+        }
+        Ok([prime, a, b, x, y, order])
+    };
+    let params = params
+        .sequence(parse)
+        .map_err(|e| eyre!("parsing EC parameters: {e}"))?;
+
+    [Curve::P224, Curve::P256, Curve::P384, Curve::P521]
+        .into_iter()
+        .find(|curve| curve.explicit_parameters() == params)
+        .ok_or_else(|| eyre!("unsupported explicit EC parameters"))
 }
 
 /// Builds an EC key after checking it like BoringSSL's
@@ -352,6 +414,29 @@ fn ec(curve: Option<Curve>, key: EcPrivateKey) -> Result<SimplePrivateKey> {
 }
 
 impl Curve {
+    /// The curve's p, a, b, generator x and y, and order.
+    fn explicit_parameters(self) -> [BigUint; 6] {
+        fn parameters<C: PrimeCurveParams>() -> [BigUint; 6] {
+            let int = |bytes: FieldBytes<C>| BigUint::from_bytes_be(&bytes);
+            let (x, y) = C::GENERATOR;
+            [
+                int((-C::FieldElement::ONE).to_repr()) + 1u8,
+                int(C::EQUATION_A.to_repr()),
+                int(C::EQUATION_B.to_repr()),
+                int(x.to_repr()),
+                int(y.to_repr()),
+                int((-C::Scalar::ONE).to_repr()) + 1u8,
+            ]
+        }
+
+        match self {
+            Curve::P224 => parameters::<p224::NistP224>(),
+            Curve::P256 => parameters::<p256::NistP256>(),
+            Curve::P384 => parameters::<p384::NistP384>(),
+            Curve::P521 => parameters::<p521::NistP521>(),
+        }
+    }
+
     /// Checks that `scalar` is a valid private key and `public_key`, if given,
     /// its SEC1 encoded public key. Returns the compressed public key.
     fn public_key(self, scalar: &[u8], public_key: Option<&[u8]>) -> Result<Vec<u8>> {
@@ -451,7 +536,7 @@ fn num_elements(der: &[u8]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pem::{test_data_ders, Label};
+    use crate::pem::{parse_pems, test_data_ders, Label};
 
     #[test]
     fn legacy_formats_as_private_key() {
@@ -495,5 +580,36 @@ mod tests {
             }
         );
         assert_eq!(key.pem, encode_pem("PRIVATE KEY", &der));
+    }
+
+    #[test]
+    fn explicit_ec_parameters() {
+        // The same P-256 key, written by OpenSSL with explicit parameters
+        // (`-param_enc explicit`) and with the curve's name.
+        let explicit = "-----BEGIN PRIVATE KEY-----
+MIIBeQIBADCCAQMGByqGSM49AgEwgfcCAQEwLAYHKoZIzj0BAQIhAP////8AAAAB
+AAAAAAAAAAAAAAAA////////////////MFsEIP////8AAAABAAAAAAAAAAAAAAAA
+///////////////8BCBaxjXYqjqT57PrvVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwMV
+AMSdNgiG5wSTamZ44ROdJreBn36QBEEEaxfR8uEsQkf4vOblY6RA8ncDfYEt6zOg
+9KE5RdiYwpZP40Li/hp/m47n60p8D54WK84zV2sxXs7LtkBoN79R9QIhAP////8A
+AAAA//////////+85vqtpxeehPO5ysL8YyVRAgEBBG0wawIBAQQgMJ8G3KrHWy+i
+XsOHvqlQ0g4um2+iUX7qGj/kHcXN4xihRANCAATQWXT+jQYt1XN5qdACSAi81CeJ
+L041J2g6SpPENnHIB1NXy13zs0xo31Vo2+AozcBBcLfG9BeCoRsk2XRd1LVS
+-----END PRIVATE KEY-----";
+        let named = "-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgMJ8G3KrHWy+iXsOH
+vqlQ0g4um2+iUX7qGj/kHcXN4xihRANCAATQWXT+jQYt1XN5qdACSAi81CeJL041
+J2g6SpPENnHIB1NXy13zs0xo31Vo2+AozcBBcLfG9BeCoRsk2XRd1LVS
+-----END PRIVATE KEY-----
+";
+        let parse = |pem: &str| {
+            let pem = parse_pems(pem.as_bytes()).next().unwrap().unwrap();
+            pem.into_parsed_pem().into_private_key().unwrap()
+        };
+
+        let key = parse(explicit);
+        assert_eq!(key, parse(named));
+        // Re-encoded with the curve's name.
+        assert_eq!(key.pem, named);
     }
 }
