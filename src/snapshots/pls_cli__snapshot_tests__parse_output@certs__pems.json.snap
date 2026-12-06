@@ -1,0 +1,287 @@
+---
+source: src/snapshot_tests.rs
+expression: snapshot
+input_file: test-data/certs/pems.json
+---
+--- json
+{
+  "certs": [
+    {
+      "subject": {
+        "name": "C=US, ST=California, L=San Francisco, O=Cloudflare, Inc., CN=cloudflare-dns.com",
+        "ski": "2b2f8483a3e669e954c0e5b0b69f1fcdb618afa8",
+        "sans": {
+          "dns": [
+            "cloudflare-dns.com",
+            "*.cloudflare-dns.com",
+            "one.one.one.one"
+          ],
+          "ip": [
+            "1.0.0.1",
+            "1.1.1.1",
+            "162.159.36.1",
+            "162.159.46.1",
+            "2606:4700:4700::1001",
+            "2606:4700:4700::1111",
+            "2606:4700:4700::64",
+            "2606:4700:4700::6400"
+          ]
+        }
+      },
+      "serial": "027dc8c5e17294aec9ed3f67728e8a08",
+      "issuer": {
+        "name": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+        "aki": "748580c066c7df37decfbd2937aa031dbeedcd17"
+      },
+      "not_before": "2025-01-02T00:00:00Z",
+      "not_after": "2026-01-21T23:59:59Z",
+      "expires_in": "[time relative]",
+      "valid_in": "[time relative]",
+      "valid": null,
+      "verify_result": null,
+      "ski": "2b2f8483a3e669e954c0e5b0b69f1fcdb618afa8",
+      "aki": "748580c066c7df37decfbd2937aa031dbeedcd17",
+      "public_key": {
+        "bits": 256,
+        "curve": "id-ecPublicKey",
+        "type": "ec",
+        "group": "prime256v1",
+        "key": "028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a828d37260707",
+        "pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgIDx3suTAqNAfpWyuepPf8ujMsY8\nMuNgAnqCjTcmBwdrQC5OCZsWlzY/o/KV7gKb1KG0tYyULpFGeYzqW4bKhg==\n-----END PUBLIC KEY-----\n"
+      },
+      "key_usage": {
+        "critical": true,
+        "digital_signature": true,
+        "content_commitment": false,
+        "key_encipherment": false,
+        "data_encipherment": false,
+        "key_agreement": true,
+        "key_cert_sign": false,
+        "crl_sign": false,
+        "encipher_only": false,
+        "decipher_only": false,
+        "extended": {
+          "critical": false,
+          "server_auth": true,
+          "client_auth": true,
+          "code_signing": false,
+          "email_protection": false,
+          "time_stamping": false,
+          "ocsp_signing": false,
+          "custom": []
+        }
+      },
+      "signature": {
+        "algorithm": "RSA-SHA256",
+        "value": "9c36c4801745f127ad4635a3a78c80945dea3fe1eec0dfe09e1ad1c618232aae043b1150e697d7641059c9a8a2f0ffa5a68e0a3b0464e898c77baedbcfe7d1a3de4b1f5d73eb53c13b279e4eb2c3b6d0d76779c26da86e754e979d76616e98a37c1dfbd8592a5b51f874e989e00b23abf26054a294f46e5b33fc8dd0c564f3d3636c4cca88467c5e4bd5e4e171e3a3bc627e4b5ccffa40cd991f607c2cb97b8ad2fde6b3a3a8eb27e241b2e94417358438c5f9eb7dd5646c19d73d885f1e1d3d6beb9ec422be8aab5a4cf1a9c96bb8fd47dc22a69c316f51266f976b3a088673136af448c8cd72541427185f836b48097755e0b623c76e25684cd9571a0213e6"
+      },
+      "extensions": {},
+      "sha256": "73b8ed5becf1ba6493d2e2215a42dfdc7877e91e311ff5e59fb43d094871e699",
+      "sha1": "3ba7e9f806eb30d2f4e3f905e53f07e9acf08e1e",
+      "md5": "956f4b8a30ec423d4bbec9ec60df71df",
+      "pem": "-----BEGIN CERTIFICATE-----\nMIIGozCCBYugAwIBAgIQAn3IxeFylK7J7T9nco6KCDANBgkqhkiG9w0BAQsFADBZ\nMQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMTMwMQYDVQQDEypE\naWdpQ2VydCBHbG9iYWwgRzIgVExTIFJTQSBTSEEyNTYgMjAyMCBDQTEwHhcNMjUw\nMTAyMDAwMDAwWhcNMjYwMTIxMjM1OTU5WjByMQswCQYDVQQGEwJVUzETMBEGA1UE\nCBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNU2FuIEZyYW5jaXNjbzEZMBcGA1UEChMQ\nQ2xvdWRmbGFyZSwgSW5jLjEbMBkGA1UEAxMSY2xvdWRmbGFyZS1kbnMuY29tMFkw\nEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgIDx3suTAqNAfpWyuepPf8ujMsY8MuNg\nAnqCjTcmBwdrQC5OCZsWlzY/o/KV7gKb1KG0tYyULpFGeYzqW4bKhqOCBBcwggQT\nMB8GA1UdIwQYMBaAFHSFgMBmx9833s+9KTeqAx2+7c0XMB0GA1UdDgQWBBQrL4SD\no+Zp6VTA5bC2nx/NthivqDCBpgYDVR0RBIGeMIGbghJjbG91ZGZsYXJlLWRucy5j\nb22CFCouY2xvdWRmbGFyZS1kbnMuY29tgg9vbmUub25lLm9uZS5vbmWHBAEAAAGH\nBAEBAQGHBKKfJAGHBKKfLgGHECYGRwBHAAAAAAAAAAAAEAGHECYGRwBHAAAAAAAA\nAAAAERGHECYGRwBHAAAAAAAAAAAAAGSHECYGRwBHAAAAAAAAAAAAZAAwPgYDVR0g\nBDcwNTAzBgZngQwBAgIwKTAnBggrBgEFBQcCARYbaHR0cDovL3d3dy5kaWdpY2Vy\ndC5jb20vQ1BTMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYI\nKwYBBQUHAwIwgZ8GA1UdHwSBlzCBlDBIoEagRIZCaHR0cDovL2NybDMuZGlnaWNl\ncnQuY29tL0RpZ2lDZXJ0R2xvYmFsRzJUTFNSU0FTSEEyNTYyMDIwQ0ExLTEuY3Js\nMEigRqBEhkJodHRwOi8vY3JsNC5kaWdpY2VydC5jb20vRGlnaUNlcnRHbG9iYWxH\nMlRMU1JTQVNIQTI1NjIwMjBDQTEtMS5jcmwwgYcGCCsGAQUFBwEBBHsweTAkBggr\nBgEFBQcwAYYYaHR0cDovL29jc3AuZGlnaWNlcnQuY29tMFEGCCsGAQUFBzAChkVo\ndHRwOi8vY2FjZXJ0cy5kaWdpY2VydC5jb20vRGlnaUNlcnRHbG9iYWxHMlRMU1JT\nQVNIQTI1NjIwMjBDQTEtMS5jcnQwDAYDVR0TAQH/BAIwADCCAX0GCisGAQQB1nkC\nBAIEggFtBIIBaQFnAHUADleUvPOuqT4zGyyZB7P3kN+bwj1xMiXdIaklrGHFTiEA\nAAGUKVlm1gAABAMARjBEAiBDu8Jtj839F3/yqeYqHAuX/QgQqJt8erZr7Dznzik3\nbwIgL9ZqNIIgrnluYOTYrwa2iM4S0eDPilETVJtidHeWhlQAdgBkEcRspBLsp4kc\nogIuALyrTygH1B41J6vq/tUDyX3N8AAAAZQpWWaBAAAEAwBHMEUCIQDZZeS1rC2H\nTJcC7RSFNd1B+MgTpRuR4GBl3HuakEBylgIgAXN1hDwDEGW76y/CX69p2T+37ynk\n5Echmou2KGABSioAdgBJnJtp3h187Pw23s2HZKa4W68Kh4AZ0VVS++nrKd34wwAA\nAZQpWWaSAAAEAwBHMEUCIQDhCdnSDU+zRPZX45GbZZEV8RrEpGs2cbTBoMqC2W5s\nfgIgdMtZlrh33Tu1P5SIpdz7t4R4hsxPVpIaTLWJqw+QL4MwDQYJKoZIhvcNAQEL\nBQADggEBAJw2xIAXRfEnrUY1o6eMgJRd6j/h7sDf4J4a0cYYIyquBDsRUOaX12QQ\nWcmoovD/paaOCjsEZOiYx3uu28/n0aPeSx9dc+tTwTsnnk6yw7bQ12d5wm2obnVO\nl512YW6Yo3wd+9hZKltR+HTpieALI6vyYFSilPRuWzP8jdDFZPPTY2xMyohGfF5L\n1eThceOjvGJ+S1zP+kDNmR9gfCy5e4rS/eazo6jrJ+JBsulEFzWEOMX5633VZGwZ\n1z2IXx4dPWvrnsQivoqrWkzxqclruP1H3CKmnDFvUSZvl2s6CIZzE2r0SMjNclQU\nJxhfg2tICXdV4LYjx24laEzZVxoCE+Y=\n-----END CERTIFICATE-----\n"
+    },
+    {
+      "subject": {
+        "name": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+        "ski": "748580c066c7df37decfbd2937aa031dbeedcd17",
+        "sans": {}
+      },
+      "serial": "085f94c02d857be8cc14ff53eda23e2a",
+      "issuer": {
+        "name": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2",
+        "aki": "4e2254201895e6e36ee60ffafab912ed06178f39"
+      },
+      "not_before": "2020-09-24T00:00:00Z",
+      "not_after": "2030-09-23T23:59:59Z",
+      "expires_in": "[time relative]",
+      "valid_in": "[time relative]",
+      "valid": null,
+      "verify_result": null,
+      "ski": "748580c066c7df37decfbd2937aa031dbeedcd17",
+      "aki": "4e2254201895e6e36ee60ffafab912ed06178f39",
+      "public_key": {
+        "bits": 2048,
+        "curve": "rsa",
+        "type": "rsa",
+        "size": 2048,
+        "modulus": "ccf710624fa6bb636fed905256c56d277b7a12568af1f4f9d6e7e18fbd95abf260411570db1200fa270ab557385b7db2519371950e6a41945b351bfa7bfabbc5be2430fe56efc4f37d97e314f5144dcba710f216eaab22f031221161699026ba78d9971fe37d66ab75449573c8acffef5d0a8a5943e1acb23a0ff348fcd76b37c163dcde46d6db45fe7d23fd90e851071e51a35fed4946547f2c88c5f4139c97153c03e8a139dc690c32c1af16574c9447427ca2c89c7de6d44d54af4299a8c104c2779cd648e4ce11e02a8099f04370cf3f766bd14c49ab245ec20d82fd46a8ab6c93cc6252427592f89afa5e5eb2b061e51f1fb97f0998e83dfa837f4769a1",
+        "exponent": "65537",
+        "pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzPcQYk+mu2Nv7ZBSVsVt\nJ3t6ElaK8fT51ufhj72Vq/JgQRVw2xIA+icKtVc4W32yUZNxlQ5qQZRbNRv6e/q7\nxb4kMP5W78TzfZfjFPUUTcunEPIW6qsi8DEiEWFpkCa6eNmXH+N9Zqt1RJVzyKz/\n710KillD4ayyOg/zSPzXazfBY9zeRtbbRf59I/2Q6FEHHlGjX+1JRlR/LIjF9BOc\nlxU8A+ihOdxpDDLBrxZXTJRHQnyiyJx95tRNVK9CmajBBMJ3nNZI5M4R4CqAmfBD\ncM8/dmvRTEmrJF7CDYL9RqirbJPMYlJCdZL4mvpeXrKwYeUfH7l/CZjoPfqDf0dp\noQIDAQAB\n-----END PUBLIC KEY-----\n"
+      },
+      "key_usage": {
+        "critical": true,
+        "digital_signature": true,
+        "content_commitment": false,
+        "key_encipherment": false,
+        "data_encipherment": false,
+        "key_agreement": false,
+        "key_cert_sign": true,
+        "crl_sign": true,
+        "encipher_only": false,
+        "decipher_only": false,
+        "extended": {
+          "critical": false,
+          "server_auth": true,
+          "client_auth": true,
+          "code_signing": false,
+          "email_protection": false,
+          "time_stamping": false,
+          "ocsp_signing": false,
+          "custom": []
+        }
+      },
+      "signature": {
+        "algorithm": "RSA-SHA256",
+        "value": "758bc03c5befff705c6b8af521efac31e6433d80afd755a91ec38e186c79d3f7ac42df8f88c59db475f3c908fd8afe51f3f29d201a0435cef8b64179afffcc965e94d39a1d702ea2318bfba5cc7f56df173797bfc18d4386ab8c667eb9ed8bf10f8cb5d455af5c899ee0a72a6db2a36332183bcbdeb59f83b31101ac200d909712b7299c35b5d7910eef406f6d5c3bbda1d9fbe2cb2e7640d23abb2cbf160beabd035b4e983a2aed05500715933c733991945a480ec6d34a01af6639b9bd42341cdb0803f340fc12e8ae3cab8ad5fb727964a6e30e55b13b953fad6033678aacb6a75cf0ed5a521bd461e12512e607b5aa94b2f028f661265e551cf801eb7771"
+      },
+      "extensions": {},
+      "sha256": "1f8eb9e9a8e066cc5b3833e06b3129764b622639d5b163f600e1c79120bf3eed",
+      "sha1": "1d7322b41ed99fdd68511bab786c8e26e0831b3b",
+      "md5": "a9b57cff89e53d210a9e6448d7dd142f",
+      "pem": "-----BEGIN CERTIFICATE-----\nMIIE9DCCA9ygAwIBAgIQCF+UwC2Fe+jMFP9T7aI+KjANBgkqhkiG9w0BAQsFADBh\nMQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3\nd3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBH\nMjAeFw0yMDA5MjQwMDAwMDBaFw0zMDA5MjMyMzU5NTlaMFkxCzAJBgNVBAYTAlVT\nMRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxMzAxBgNVBAMTKkRpZ2lDZXJ0IEdsb2Jh\nbCBHMiBUTFMgUlNBIFNIQTI1NiAyMDIwIENBMTCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBAMz3EGJPprtjb+2QUlbFbSd7ehJWivH0+dbn4Y+9lavyYEEV\ncNsSAPonCrVXOFt9slGTcZUOakGUWzUb+nv6u8W+JDD+Vu/E832X4xT1FE3LpxDy\nFuqrIvAxIhFhaZAmunjZlx/jfWardUSVc8is/+9dCopZQ+GssjoP80j812s3wWPc\n3kbW20X+fSP9kOhRBx5Ro1/tSUZUfyyIxfQTnJcVPAPooTncaQwywa8WV0yUR0J8\nosicfebUTVSvQpmowQTCd5zWSOTOEeAqgJnwQ3DPP3Zr0UxJqyRewg2C/Uaoq2yT\nzGJSQnWS+Jr6Xl6ysGHlHx+5fwmY6D36g39HaaECAwEAAaOCAa4wggGqMB0GA1Ud\nDgQWBBR0hYDAZsffN97PvSk3qgMdvu3NFzAfBgNVHSMEGDAWgBROIlQgGJXm427m\nD/r6uRLtBhePOTAOBgNVHQ8BAf8EBAMCAYYwHQYDVR0lBBYwFAYIKwYBBQUHAwEG\nCCsGAQUFBwMCMBIGA1UdEwEB/wQIMAYBAf8CAQAwdgYIKwYBBQUHAQEEajBoMCQG\nCCsGAQUFBzABhhhodHRwOi8vb2NzcC5kaWdpY2VydC5jb20wQAYIKwYBBQUHMAKG\nNGh0dHA6Ly9jYWNlcnRzLmRpZ2ljZXJ0LmNvbS9EaWdpQ2VydEdsb2JhbFJvb3RH\nMi5jcnQwewYDVR0fBHQwcjA3oDWgM4YxaHR0cDovL2NybDMuZGlnaWNlcnQuY29t\nL0RpZ2lDZXJ0R2xvYmFsUm9vdEcyLmNybDA3oDWgM4YxaHR0cDovL2NybDQuZGln\naWNlcnQuY29tL0RpZ2lDZXJ0R2xvYmFsUm9vdEcyLmNybDAwBgNVHSAEKTAnMAcG\nBWeBDAEBMAgGBmeBDAECATAIBgZngQwBAgIwCAYGZ4EMAQIDMA0GCSqGSIb3DQEB\nCwUAA4IBAQB1i8A8W+//cFxrivUh76wx5kM9gK/XVakew44YbHnT96xC34+IxZ20\ndfPJCP2K/lHz8p0gGgQ1zvi2QXmv/8yWXpTTmh1wLqIxi/ulzH9W3xc3l7/BjUOG\nq4xmfrnti/EPjLXUVa9ciZ7gpyptsqNjMhg7y961n4OzEQGsIA2QlxK3KZw1tdeR\nDu9Ab21cO72h2fviyy52QNI6uyy/FgvqvQNbTpg6Ku0FUAcVkzxzOZGUWkgOxtNK\nAa9mObm9QjQc2wgD80D8EuiuPKuK1ftyeWSm4w5VsTuVP61gM2eKrLanXPDtWlIb\n1GHhJRLmB7WqlLLwKPZhJl5VHPgB63dx\n-----END CERTIFICATE-----\n"
+    }
+  ],
+  "csrs": [],
+  "private_keys": [],
+  "public_keys": []
+}
+--- text
+
+ cert #1:
+ subject: C=US, ST=California, L=San Francisco, O=Cloudflare, Inc., CN=cloudflare-dns.com
+     dns: cloudflare-dns.com *.cloudflare-dns.com one.one.one.one
+     ip: 1.0.0.1 1.1.1.1 162.159.36.1 162.159.46.1 2606:4700:4700::1001 2606:4700:4700::1111 2606:4700:4700::64 2606:4700:4700::6400
+     ski: 2b2f8483a3e669e954c0e5b0b69f1fcdb618afa8
+     serial: 027dc8c5e17294aec9ed3f67728e8a08
+ not before: 2025-01-02T00:00:00Z ([time relative])
+ not after:  2026-01-21T23:59:59Z ([time relative])
+ public key: id-ecPublicKey (256 bits)
+     group: prime256v1
+     key: 028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a
+          828d37260707
+ usage: (critical) digital signature, key agreement
+ issuer: C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1
+     aki: 748580c066c7df37decfbd2937aa031dbeedcd17
+     signature: RSA-SHA256
+         9c36c4801745f127ad4635a3a78c80945dea3fe1eec0dfe09e1ad1
+         c618232aae043b1150e697d7641059c9a8a2f0ffa5a68e0a3b0464
+         e898c77baedbcfe7d1a3de4b1f5d73eb53c13b279e4eb2c3b6d0d7
+         6779c26da86e754e979d76616e98a37c1dfbd8592a5b51f874e989
+         e00b23abf26054a294f46e5b33fc8dd0c564f3d3636c4cca88467c
+         5e4bd5e4e171e3a3bc627e4b5ccffa40cd991f607c2cb97b8ad2fd
+         e6b3a3a8eb27e241b2e94417358438c5f9eb7dd5646c19d73d885f
+         1e1d3d6beb9ec422be8aab5a4cf1a9c96bb8fd47dc22a69c316f51
+         266f976b3a088673136af448c8cd72541427185f836b48097755e0
+         b623c76e25684cd9571a0213e6
+ fingerprints:
+     sha256: 73b8ed5becf1ba6493d2e2215a42dfdc7877e91e311ff5e59fb43d094871e699
+     sha1:   3ba7e9f806eb30d2f4e3f905e53f07e9acf08e1e
+     md5:    956f4b8a30ec423d4bbec9ec60df71df
+
+ cert #2:
+ subject: C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1
+     ski: 748580c066c7df37decfbd2937aa031dbeedcd17
+     serial: 085f94c02d857be8cc14ff53eda23e2a
+ not before: 2020-09-24T00:00:00Z ([time relative])
+ not after:  2030-09-23T23:59:59Z ([time relative])
+ public key: RSA (2048 bits)
+     exponent: 65537
+     modulus: ccf710624fa6bb636fed905256c56d277b7a12568af1f4f9d6e7e1
+              8fbd95abf260411570db1200fa270ab557385b7db2519371950e6a
+              41945b351bfa7bfabbc5be2430fe56efc4f37d97e314f5144dcba7
+              10f216eaab22f031221161699026ba78d9971fe37d66ab75449573
+              c8acffef5d0a8a5943e1acb23a0ff348fcd76b37c163dcde46d6db
+              45fe7d23fd90e851071e51a35fed4946547f2c88c5f4139c97153c
+              03e8a139dc690c32c1af16574c9447427ca2c89c7de6d44d54af42
+              99a8c104c2779cd648e4ce11e02a8099f04370cf3f766bd14c49ab
+              245ec20d82fd46a8ab6c93cc6252427592f89afa5e5eb2b061e51f
+              1fb97f0998e83dfa837f4769a1
+ usage: (critical) digital signature, key cert sign, crl sign
+ issuer: C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2
+     aki: 4e2254201895e6e36ee60ffafab912ed06178f39
+     signature: RSA-SHA256
+         758bc03c5befff705c6b8af521efac31e6433d80afd755a91ec38e
+         186c79d3f7ac42df8f88c59db475f3c908fd8afe51f3f29d201a04
+         35cef8b64179afffcc965e94d39a1d702ea2318bfba5cc7f56df17
+         3797bfc18d4386ab8c667eb9ed8bf10f8cb5d455af5c899ee0a72a
+         6db2a36332183bcbdeb59f83b31101ac200d909712b7299c35b5d7
+         910eef406f6d5c3bbda1d9fbe2cb2e7640d23abb2cbf160beabd03
+         5b4e983a2aed05500715933c733991945a480ec6d34a01af6639b9
+         bd42341cdb0803f340fc12e8ae3cab8ad5fb727964a6e30e55b13b
+         953fad6033678aacb6a75cf0ed5a521bd461e12512e607b5aa94b2
+         f028f661265e551cf801eb7771
+ fingerprints:
+     sha256: 1f8eb9e9a8e066cc5b3833e06b3129764b622639d5b163f600e1c79120bf3eed
+     sha1:   1d7322b41ed99fdd68511bab786c8e26e0831b3b
+     md5:    a9b57cff89e53d210a9e6448d7dd142f
+
+
+--- pem
+-----BEGIN CERTIFICATE-----
+MIIGozCCBYugAwIBAgIQAn3IxeFylK7J7T9nco6KCDANBgkqhkiG9w0BAQsFADBZ
+MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMTMwMQYDVQQDEypE
+aWdpQ2VydCBHbG9iYWwgRzIgVExTIFJTQSBTSEEyNTYgMjAyMCBDQTEwHhcNMjUw
+MTAyMDAwMDAwWhcNMjYwMTIxMjM1OTU5WjByMQswCQYDVQQGEwJVUzETMBEGA1UE
+CBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNU2FuIEZyYW5jaXNjbzEZMBcGA1UEChMQ
+Q2xvdWRmbGFyZSwgSW5jLjEbMBkGA1UEAxMSY2xvdWRmbGFyZS1kbnMuY29tMFkw
+EwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgIDx3suTAqNAfpWyuepPf8ujMsY8MuNg
+AnqCjTcmBwdrQC5OCZsWlzY/o/KV7gKb1KG0tYyULpFGeYzqW4bKhqOCBBcwggQT
+MB8GA1UdIwQYMBaAFHSFgMBmx9833s+9KTeqAx2+7c0XMB0GA1UdDgQWBBQrL4SD
+o+Zp6VTA5bC2nx/NthivqDCBpgYDVR0RBIGeMIGbghJjbG91ZGZsYXJlLWRucy5j
+b22CFCouY2xvdWRmbGFyZS1kbnMuY29tgg9vbmUub25lLm9uZS5vbmWHBAEAAAGH
+BAEBAQGHBKKfJAGHBKKfLgGHECYGRwBHAAAAAAAAAAAAEAGHECYGRwBHAAAAAAAA
+AAAAERGHECYGRwBHAAAAAAAAAAAAAGSHECYGRwBHAAAAAAAAAAAAZAAwPgYDVR0g
+BDcwNTAzBgZngQwBAgIwKTAnBggrBgEFBQcCARYbaHR0cDovL3d3dy5kaWdpY2Vy
+dC5jb20vQ1BTMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYI
+KwYBBQUHAwIwgZ8GA1UdHwSBlzCBlDBIoEagRIZCaHR0cDovL2NybDMuZGlnaWNl
+cnQuY29tL0RpZ2lDZXJ0R2xvYmFsRzJUTFNSU0FTSEEyNTYyMDIwQ0ExLTEuY3Js
+MEigRqBEhkJodHRwOi8vY3JsNC5kaWdpY2VydC5jb20vRGlnaUNlcnRHbG9iYWxH
+MlRMU1JTQVNIQTI1NjIwMjBDQTEtMS5jcmwwgYcGCCsGAQUFBwEBBHsweTAkBggr
+BgEFBQcwAYYYaHR0cDovL29jc3AuZGlnaWNlcnQuY29tMFEGCCsGAQUFBzAChkVo
+dHRwOi8vY2FjZXJ0cy5kaWdpY2VydC5jb20vRGlnaUNlcnRHbG9iYWxHMlRMU1JT
+QVNIQTI1NjIwMjBDQTEtMS5jcnQwDAYDVR0TAQH/BAIwADCCAX0GCisGAQQB1nkC
+BAIEggFtBIIBaQFnAHUADleUvPOuqT4zGyyZB7P3kN+bwj1xMiXdIaklrGHFTiEA
+AAGUKVlm1gAABAMARjBEAiBDu8Jtj839F3/yqeYqHAuX/QgQqJt8erZr7Dznzik3
+bwIgL9ZqNIIgrnluYOTYrwa2iM4S0eDPilETVJtidHeWhlQAdgBkEcRspBLsp4kc
+ogIuALyrTygH1B41J6vq/tUDyX3N8AAAAZQpWWaBAAAEAwBHMEUCIQDZZeS1rC2H
+TJcC7RSFNd1B+MgTpRuR4GBl3HuakEBylgIgAXN1hDwDEGW76y/CX69p2T+37ynk
+5Echmou2KGABSioAdgBJnJtp3h187Pw23s2HZKa4W68Kh4AZ0VVS++nrKd34wwAA
+AZQpWWaSAAAEAwBHMEUCIQDhCdnSDU+zRPZX45GbZZEV8RrEpGs2cbTBoMqC2W5s
+fgIgdMtZlrh33Tu1P5SIpdz7t4R4hsxPVpIaTLWJqw+QL4MwDQYJKoZIhvcNAQEL
+BQADggEBAJw2xIAXRfEnrUY1o6eMgJRd6j/h7sDf4J4a0cYYIyquBDsRUOaX12QQ
+WcmoovD/paaOCjsEZOiYx3uu28/n0aPeSx9dc+tTwTsnnk6yw7bQ12d5wm2obnVO
+l512YW6Yo3wd+9hZKltR+HTpieALI6vyYFSilPRuWzP8jdDFZPPTY2xMyohGfF5L
+1eThceOjvGJ+S1zP+kDNmR9gfCy5e4rS/eazo6jrJ+JBsulEFzWEOMX5633VZGwZ
+1z2IXx4dPWvrnsQivoqrWkzxqclruP1H3CKmnDFvUSZvl2s6CIZzE2r0SMjNclQU
+Jxhfg2tICXdV4LYjx24laEzZVxoCE+Y=
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIE9DCCA9ygAwIBAgIQCF+UwC2Fe+jMFP9T7aI+KjANBgkqhkiG9w0BAQsFADBh
+MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
+d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBH
+MjAeFw0yMDA5MjQwMDAwMDBaFw0zMDA5MjMyMzU5NTlaMFkxCzAJBgNVBAYTAlVT
+MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxMzAxBgNVBAMTKkRpZ2lDZXJ0IEdsb2Jh
+bCBHMiBUTFMgUlNBIFNIQTI1NiAyMDIwIENBMTCCASIwDQYJKoZIhvcNAQEBBQAD
+ggEPADCCAQoCggEBAMz3EGJPprtjb+2QUlbFbSd7ehJWivH0+dbn4Y+9lavyYEEV
+cNsSAPonCrVXOFt9slGTcZUOakGUWzUb+nv6u8W+JDD+Vu/E832X4xT1FE3LpxDy
+FuqrIvAxIhFhaZAmunjZlx/jfWardUSVc8is/+9dCopZQ+GssjoP80j812s3wWPc
+3kbW20X+fSP9kOhRBx5Ro1/tSUZUfyyIxfQTnJcVPAPooTncaQwywa8WV0yUR0J8
+osicfebUTVSvQpmowQTCd5zWSOTOEeAqgJnwQ3DPP3Zr0UxJqyRewg2C/Uaoq2yT
+zGJSQnWS+Jr6Xl6ysGHlHx+5fwmY6D36g39HaaECAwEAAaOCAa4wggGqMB0GA1Ud
+DgQWBBR0hYDAZsffN97PvSk3qgMdvu3NFzAfBgNVHSMEGDAWgBROIlQgGJXm427m
+D/r6uRLtBhePOTAOBgNVHQ8BAf8EBAMCAYYwHQYDVR0lBBYwFAYIKwYBBQUHAwEG
+CCsGAQUFBwMCMBIGA1UdEwEB/wQIMAYBAf8CAQAwdgYIKwYBBQUHAQEEajBoMCQG
+CCsGAQUFBzABhhhodHRwOi8vb2NzcC5kaWdpY2VydC5jb20wQAYIKwYBBQUHMAKG
+NGh0dHA6Ly9jYWNlcnRzLmRpZ2ljZXJ0LmNvbS9EaWdpQ2VydEdsb2JhbFJvb3RH
+Mi5jcnQwewYDVR0fBHQwcjA3oDWgM4YxaHR0cDovL2NybDMuZGlnaWNlcnQuY29t
+L0RpZ2lDZXJ0R2xvYmFsUm9vdEcyLmNybDA3oDWgM4YxaHR0cDovL2NybDQuZGln
+aWNlcnQuY29tL0RpZ2lDZXJ0R2xvYmFsUm9vdEcyLmNybDAwBgNVHSAEKTAnMAcG
+BWeBDAEBMAgGBmeBDAECATAIBgZngQwBAgIwCAYGZ4EMAQIDMA0GCSqGSIb3DQEB
+CwUAA4IBAQB1i8A8W+//cFxrivUh76wx5kM9gK/XVakew44YbHnT96xC34+IxZ20
+dfPJCP2K/lHz8p0gGgQ1zvi2QXmv/8yWXpTTmh1wLqIxi/ulzH9W3xc3l7/BjUOG
+q4xmfrnti/EPjLXUVa9ciZ7gpyptsqNjMhg7y961n4OzEQGsIA2QlxK3KZw1tdeR
+Du9Ab21cO72h2fviyy52QNI6uyy/FgvqvQNbTpg6Ku0FUAcVkzxzOZGUWkgOxtNK
+Aa9mObm9QjQc2wgD80D8EuiuPKuK1ftyeWSm4w5VsTuVP61gM2eKrLanXPDtWlIb
+1GHhJRLmB7WqlLLwKPZhJl5VHPgB63dx
+-----END CERTIFICATE-----
