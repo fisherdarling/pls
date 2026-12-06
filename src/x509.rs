@@ -20,6 +20,8 @@ use boring::{
     },
 };
 use color_eyre::eyre::Result;
+
+use crate::pem::encode_pem;
 use jiff::{Timestamp, Unit, Zoned};
 use serde::Serialize;
 
@@ -97,7 +99,7 @@ impl From<X509> for SimpleCert {
                 sha1: hex::encode(cert.digest(boring::hash::MessageDigest::sha1()).unwrap()),
                 md5: hex::encode(cert.digest(boring::hash::MessageDigest::md5()).unwrap()),
             },
-            pem: String::from_utf8(cert.to_pem().unwrap()).unwrap(),
+            pem: encode_pem("CERTIFICATE", &cert.to_der().unwrap()),
             _cert: cert,
         }
     }
@@ -721,7 +723,7 @@ impl From<X509Req> for SimpleCsr {
                 algorithm: sig_alg.object().nid().short_name().unwrap().to_string(),
                 value: hex::encode(sig.as_slice()),
             },
-            pem: String::from_utf8(csr.to_pem().unwrap()).unwrap(),
+            pem: encode_pem("CERTIFICATE REQUEST", &csr.to_der().unwrap()),
             _csr: csr,
         };
 
