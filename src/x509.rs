@@ -1,5 +1,6 @@
 mod bignum;
 mod name;
+mod private_key;
 mod public_key;
 
 use std::{
@@ -7,13 +8,6 @@ use std::{
     net::IpAddr,
 };
 
-use boring::{
-    bn::BigNumContext,
-    ec::PointConversionForm,
-    nid::Nid,
-    pkey::{Id, PKey, Private},
-    rsa::Rsa,
-};
 use color_eyre::eyre::{eyre, Result};
 use jiff::{Timestamp, Unit};
 use md5::Md5;
@@ -512,8 +506,8 @@ pub enum SimplePrivateKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_ec_group")]
-        group: Option<Nid>,
+        #[serde(serialize_with = "serialize_opt_object_name")]
+        group: Option<ObjectName>,
         pub_key: String,
         key: String,
     },
@@ -521,76 +515,6 @@ pub enum SimplePrivateKeyKind {
         pub_key: String,
         key: String,
     },
-}
-
-impl From<PKey<Private>> for SimplePrivateKey {
-    fn from(pkey: PKey<Private>) -> Self {
-        let bits = pkey.bits() as usize;
-
-        let kind = match pkey.id() {
-            Id::RSA => {
-                let rsa = pkey.rsa().unwrap();
-                SimplePrivateKeyKind::RSA {
-                    size: (rsa.size() as usize * 8),
-                    modulus: hex::encode(rsa.n().to_vec()),
-                    exponent: rsa.e().to_dec_str().unwrap().to_string().parse().unwrap(),
-                    key: rsa.d().to_hex_str().unwrap().to_string(),
-                    p: rsa.p().unwrap().to_hex_str().unwrap().to_string(),
-                    q: rsa.q().unwrap().to_hex_str().unwrap().to_string(),
-                }
-            }
-            Id::DSA => {
-                let dsa = pkey.dsa().unwrap();
-                SimplePrivateKeyKind::DSA {
-                    size: (dsa.size() as usize * 8),
-                    p: dsa.p().to_hex_str().unwrap().to_string(),
-                    q: dsa.q().to_hex_str().unwrap().to_string(),
-                    g: dsa.g().to_hex_str().unwrap().to_string(),
-                    pub_key: dsa.pub_key().to_hex_str().unwrap().to_string(),
-                    key: dsa.priv_key().to_hex_str().unwrap().to_string(),
-                }
-            }
-            Id::EC => {
-                let ec = pkey.ec_key().unwrap();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePrivateKeyKind::EC {
-                    group: ec.group().curve_name(),
-                    pub_key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(ec.group(), PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                    key: hex::encode(ec.private_key().to_hex_str().unwrap()),
-                }
-            }
-            Id::ED25519 => {
-                let ec = pkey.ec_key().unwrap();
-                let group = ec.group();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePrivateKeyKind::Ed25519 {
-                    pub_key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(group, PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                    key: ec.private_key().to_hex_str().unwrap().to_string(),
-                }
-            }
-            _ => unimplemented!(),
-        };
-
-        SimplePrivateKey {
-            bits,
-            kind,
-            pem: String::from_utf8(pkey.private_key_to_pem_pkcs8().unwrap()).unwrap(),
-        }
-    }
-}
-
-impl From<Rsa<Private>> for SimplePrivateKey {
-    fn from(rsa: Rsa<Private>) -> Self {
-        SimplePrivateKey::from(PKey::from_rsa(rsa).unwrap())
-    }
 }
 
 #[derive(Default, Debug, Clone, Serialize)]
@@ -624,13 +548,6 @@ impl SimpleCsr {
     }
 }
 
-fn serialize_nid<S>(nid: &Nid, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    serializer.serialize_str(nid.long_name().unwrap())
-}
-
 fn serialize_object_name<S>(name: &ObjectName, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
@@ -644,16 +561,6 @@ where
 {
     match name {
         Some(name) => serialize_object_name(name, serializer),
-        None => serializer.serialize_none(),
-    }
-}
-
-fn serialize_ec_group<S>(group: &Option<Nid>, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    match group {
-        Some(group) => serialize_nid(group, serializer),
         None => serializer.serialize_none(),
     }
 }

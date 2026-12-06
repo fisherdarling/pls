@@ -3,7 +3,7 @@
 use color_eyre::eyre::{bail, eyre, Result};
 use p256::elliptic_curve;
 use x509_parser::{
-    der_parser::asn1_rs::{Any, FromDer, Oid, Tag},
+    der_parser::asn1_rs::{Any, FromDer, Tag},
     prelude::SubjectPublicKeyInfo,
     public_key::{PublicKey, RSAPublicKey},
 };
@@ -64,7 +64,7 @@ impl SimplePublicKey {
                     .as_ref()
                     .and_then(|params| params.as_oid().ok())
                     .ok_or_else(|| eyre!("EC public key without a named curve"))?;
-                let curve = Curve::from_oid(&curve)?;
+                let curve = Curve::from_oid(&curve.to_id_string())?;
                 let kind = SimplePublicKeyKind::EC {
                     group: Some(curve.name()),
                     key: hex::encode(curve.compress_point(&spki.subject_public_key.data)?),
@@ -126,8 +126,9 @@ pub(crate) enum Curve {
 }
 
 impl Curve {
-    pub(crate) fn from_oid(oid: &Oid) -> Result<Self> {
-        Ok(match oid.to_id_string().as_str() {
+    /// The curve with an OID in dotted form, e.g. `1.2.840.10045.3.1.7`.
+    pub(crate) fn from_oid(oid: &str) -> Result<Self> {
+        Ok(match oid {
             "1.3.132.0.33" => Curve::P224,
             "1.2.840.10045.3.1.7" => Curve::P256,
             "1.3.132.0.34" => Curve::P384,
@@ -136,7 +137,7 @@ impl Curve {
         })
     }
 
-    fn oid(self) -> &'static str {
+    pub(crate) fn oid(self) -> &'static str {
         match self {
             Curve::P224 => "1.3.132.0.33",
             Curve::P256 => "1.2.840.10045.3.1.7",

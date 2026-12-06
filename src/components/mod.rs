@@ -58,11 +58,8 @@ impl ParseResult {
             match pem.into_parsed_pem() {
                 ParsedPem::Cert(cert) => parse_result.certs.push(cert),
                 ParsedPem::CertReq(csr) => parse_result.csrs.push(csr),
-                ParsedPem::PrivateKey(key) => {
-                    parse_result.private_keys.push(SimplePrivateKey::from(key))
-                }
-                ParsedPem::RsaPrivateKey(key) => {
-                    parse_result.private_keys.push(SimplePrivateKey::from(key))
+                ParsedPem::PrivateKey(key) | ParsedPem::RsaPrivateKey(key) => {
+                    parse_result.private_keys.push(key)
                 }
                 ParsedPem::PublicKey(key) => parse_result.public_keys.push(key),
                 variant => {

@@ -6,14 +6,9 @@ use base64::{
     engine::{GeneralPurpose, GeneralPurposeConfig},
     Engine as _,
 };
-use boring::{
-    ec::EcKey,
-    pkey::{PKey, Private},
-    rsa::Rsa,
-};
 use regex::bytes::{Regex, RegexBuilder};
 
-use crate::x509::{SimpleCert, SimpleCsr, SimplePublicKey};
+use crate::x509::{SimpleCert, SimpleCsr, SimplePrivateKey, SimplePublicKey};
 
 /// Standard, padded base64 which, like BoringSSL, accepts non-zero trailing
 /// bits in the final quantum. Many PEM encoders produce these.
@@ -127,13 +122,15 @@ impl TryFrom<RawPem<'_>> for Pem {
                 SimplePublicKey::from_rsa_public_key_der(&value.data)
                     .map_err(anyhow::Error::msg)?,
             ),
-            Label::RsaPrivateKey => {
-                ParsedPem::RsaPrivateKey(Rsa::private_key_from_der(&value.data)?)
-            }
-            Label::PrivateKey => ParsedPem::PrivateKey(PKey::private_key_from_der(&value.data)?),
-            Label::ECPrivateKey => {
-                ParsedPem::ECPrivateKey(EcKey::private_key_from_der(&value.data)?)
-            }
+            Label::RsaPrivateKey => ParsedPem::RsaPrivateKey(
+                SimplePrivateKey::from_pkcs1_der(&value.data).map_err(|e| anyhow::anyhow!(e))?,
+            ),
+            Label::PrivateKey => ParsedPem::PrivateKey(
+                SimplePrivateKey::from_der(&value.data).map_err(|e| anyhow::anyhow!(e))?,
+            ),
+            Label::ECPrivateKey => ParsedPem::ECPrivateKey(
+                SimplePrivateKey::from_sec1_der(&value.data).map_err(|e| anyhow::anyhow!(e))?,
+            ),
             Label::Unknown(s) => return Err(anyhow::anyhow!("Unknown PEM label: {}", s)),
         };
 
@@ -186,11 +183,11 @@ pub enum ParsedPem {
     /// -----BEGIN RSA PUBLIC KEY-----
     RsaPublicKey(SimplePublicKey),
     /// -----BEGIN RSA PRIVATE KEY-----
-    RsaPrivateKey(Rsa<Private>),
+    RsaPrivateKey(SimplePrivateKey),
     /// -----BEGIN PRIVATE KEY-----
-    PrivateKey(PKey<Private>),
+    PrivateKey(SimplePrivateKey),
     /// -----BEGIN EC PRIVATE KEY-----
-    ECPrivateKey(EcKey<Private>),
+    ECPrivateKey(SimplePrivateKey),
 }
 
 impl ParsedPem {
@@ -222,21 +219,21 @@ impl ParsedPem {
         }
     }
 
-    pub fn into_rsa_private_key(self) -> Option<Rsa<Private>> {
+    pub fn into_rsa_private_key(self) -> Option<SimplePrivateKey> {
         match self {
             Self::RsaPrivateKey(rsa) => Some(rsa),
             _ => None,
         }
     }
 
-    pub fn into_private_key(self) -> Option<PKey<Private>> {
+    pub fn into_private_key(self) -> Option<SimplePrivateKey> {
         match self {
             Self::PrivateKey(pkey) => Some(pkey),
             _ => None,
         }
     }
 
-    pub fn into_ec_private_key(self) -> Option<EcKey<Private>> {
+    pub fn into_ec_private_key(self) -> Option<SimplePrivateKey> {
         match self {
             Self::ECPrivateKey(ec) => Some(ec),
             _ => None,
@@ -260,7 +257,7 @@ impl std::fmt::Debug for ParsedPem {
 
 #[cfg(test)]
 mod tests {
-    use crate::x509::SimpleCert;
+    use crate::x509::{SimpleCert, SimplePrivateKeyKind};
 
     use super::*;
 
@@ -361,8 +358,11 @@ mod tests {
         assert_eq!(pems.len(), 1);
         let parsed = pems.pop().unwrap().parsed;
 
-        let rsa = parsed.into_rsa_private_key().unwrap();
-        assert_eq!(rsa.size(), 2048 / 8);
+        let key = parsed.into_rsa_private_key().unwrap();
+        assert!(matches!(
+            key.kind,
+            SimplePrivateKeyKind::RSA { size: 2048, .. }
+        ));
     }
 
     #[test]
@@ -378,8 +378,11 @@ mod tests {
         assert_eq!(pems.len(), 1);
         let parsed = pems.pop().unwrap().parsed;
 
-        let rsa = parsed.into_private_key().unwrap().rsa().unwrap();
-        assert_eq!(rsa.size(), 512 / 8);
+        let key = parsed.into_private_key().unwrap();
+        assert!(matches!(
+            key.kind,
+            SimplePrivateKeyKind::RSA { size: 512, .. }
+        ));
     }
 
     #[test]
