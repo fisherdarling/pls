@@ -1,3 +1,7 @@
+// Being wired up as each piece of parsing moves off of boring.
+#[allow(dead_code)]
+mod name;
+
 use std::{
     fmt::{self, Display, Formatter},
     net::IpAddr,

@@ -55,6 +55,27 @@ pub(crate) fn parse_pems(data: &[u8]) -> impl Iterator<Item = anyhow::Result<Pem
     extract_raw_pems(data).flatten().map(Pem::try_from)
 }
 
+/// The DER of every PEM with the given label in `test-data/`, for tests.
+#[cfg(test)]
+pub(crate) fn test_data_ders(label: Label) -> Vec<Vec<u8>> {
+    let mut ders = Vec::new();
+    let pattern = concat!(env!("CARGO_MANIFEST_DIR"), "/test-data/**/*");
+    for path in glob::glob(pattern)
+        .unwrap()
+        .flatten()
+        .filter(|p| p.is_file())
+    {
+        let data = std::fs::read(path).unwrap();
+        ders.extend(
+            extract_raw_pems(&data)
+                .flatten()
+                .filter(|pem| pem.label.parse() == Ok(label.clone()))
+                .map(|pem| pem.data),
+        );
+    }
+    ders
+}
+
 #[derive(Debug)]
 pub struct RawPem<'a> {
     span: Range<usize>,
