@@ -146,24 +146,6 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                 }
             }
         }
-        SimplePrivateKeyKind::Ed448 { pub_key, key } => {
-            element! {
-                View(flex_direction: FlexDirection::Column) {
-                    View() {
-                        Text(content: "type: ", color: TOP_LEVEL_COLOR)
-                        Text(content: "Ed448 Private Key", color: HIGHLIGHT_COLOR)
-                    }
-                    View() {
-                        Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
-                    }
-                    View() {
-                        Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
-                    }
-                }
-            }
-        }
     }
 }
 

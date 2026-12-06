@@ -9,7 +9,7 @@ use std::{
 
 use boring::{
     bn::BigNumContext,
-    ec::{EcGroup, EcKey, PointConversionForm},
+    ec::PointConversionForm,
     nid::Nid,
     pkey::{Id, PKey, Private},
     rsa::Rsa,
@@ -467,36 +467,27 @@ impl SimpleCurve {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimplePrivateKey {
     pub bits: usize,
     pub kind: SimplePrivateKeyKind,
     pub pem: String,
-    #[serde(skip)]
-    pub _pkey: PKey<Private>,
-}
-
-impl Eq for SimplePrivateKey {}
-
-impl PartialEq for SimplePrivateKey {
-    fn eq(&self, other: &Self) -> bool {
-        self.bits == other.bits && self.kind == other.kind && self.pem == other.pem
-    }
-}
-
-impl std::hash::Hash for SimplePrivateKey {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.bits.hash(state);
-        self.kind.hash(state);
-        self.pem.hash(state);
-    }
 }
 
 impl Default for SimplePrivateKey {
     fn default() -> Self {
-        let key =
-            EcKey::generate(&EcGroup::from_curve_name(Nid::X9_62_PRIME256V1).unwrap()).unwrap();
-        Self::from(PKey::from_ec_key(key).unwrap())
+        SimplePrivateKey {
+            bits: 0,
+            kind: SimplePrivateKeyKind::RSA {
+                size: 0,
+                modulus: "".to_string(),
+                exponent: "".to_string(),
+                p: "".to_string(),
+                q: "".to_string(),
+                key: "".to_string(),
+            },
+            pem: Default::default(),
+        }
     }
 }
 
@@ -527,10 +518,6 @@ pub enum SimplePrivateKeyKind {
         key: String,
     },
     Ed25519 {
-        pub_key: String,
-        key: String,
-    },
-    Ed448 {
         pub_key: String,
         key: String,
     },
@@ -589,19 +576,6 @@ impl From<PKey<Private>> for SimplePrivateKey {
                     key: ec.private_key().to_hex_str().unwrap().to_string(),
                 }
             }
-            Id::ED448 => {
-                let ec = pkey.ec_key().unwrap();
-                let group = ec.group();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePrivateKeyKind::Ed448 {
-                    pub_key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(group, PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                    key: ec.private_key().to_hex_str().unwrap().to_string(),
-                }
-            }
             _ => unimplemented!(),
         };
 
@@ -609,7 +583,6 @@ impl From<PKey<Private>> for SimplePrivateKey {
             bits,
             kind,
             pem: String::from_utf8(pkey.private_key_to_pem_pkcs8().unwrap()).unwrap(),
-            _pkey: pkey,
         }
     }
 }
