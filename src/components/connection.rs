@@ -6,9 +6,8 @@ use iocraft::{
 use serde::Serialize;
 
 use crate::{
-    commands::Format,
+    commands::{connect::connection::Connection, Format},
     components::x509::{MultipleCertView, SurroundText},
-    connection::Connection,
     theme::{HIGHLIGHT_COLOR, TOP_LEVEL_COLOR},
     x509::SimpleCert,
 };

@@ -11,8 +11,8 @@ use tokio_quiche::settings::{CertificateKind, Hooks, QuicSettings, TlsCertificat
 use tokio_quiche::socket::Socket;
 use tokio_quiche::{ApplicationOverQuic, ConnectionParams, QuicResult};
 
+use super::connection::{Connection, Time, Transport};
 use crate::components::connection::{print_tls_connection_with_certs, ConnectionWithCerts};
-use crate::connection::{Connection, Time, Transport};
 use crate::x509::SimpleCert;
 
 use crate::commands::Format;
