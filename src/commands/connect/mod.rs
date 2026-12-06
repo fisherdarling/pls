@@ -6,6 +6,7 @@ use color_eyre::eyre::{eyre, Context};
 use url::Url;
 
 use super::{CommandExt, Format};
+use crate::x509::SimpleCert;
 
 pub(crate) mod connection;
 mod quic;
@@ -15,6 +16,18 @@ pub(crate) const DEFAULT_CURVES: &str =
     "X25519MLKEM768:X25519Kyber768Draft00:P256Kyber768Draft00:X25519:P-256:P-384:P-521";
 
 pub(crate) const PQC_CURVES: &str = "X25519MLKEM768:X25519Kyber768Draft00:P256Kyber768Draft00";
+
+/// Parses the DER certs a peer sent, skipping (and logging) any that pls can't
+/// parse.
+pub(crate) fn parse_peer_certs<'a>(ders: impl IntoIterator<Item = &'a [u8]>) -> Vec<SimpleCert> {
+    ders.into_iter()
+        .filter_map(|der| {
+            SimpleCert::from_der(der)
+                .inspect_err(|err| tracing::warn!("skipping peer certificate: {err:#}"))
+                .ok()
+        })
+        .collect()
+}
 
 /// Set the curve/group list on a [`SslContextBuilder`]. If `curves` is `None`,
 /// the [`DEFAULT_CURVES`] are supplied.
