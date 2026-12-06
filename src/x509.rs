@@ -1,6 +1,8 @@
+mod bignum;
 // Being wired up as each piece of parsing moves off of boring.
 #[allow(dead_code)]
 mod name;
+mod public_key;
 
 use std::{
     fmt::{self, Display, Formatter},
@@ -11,7 +13,7 @@ use boring::{
     bn::BigNumContext,
     ec::{EcGroup, EcKey, PointConversionForm},
     nid::Nid,
-    pkey::{Id, PKey, Private, Public},
+    pkey::{Id, PKey, Private},
     rsa::Rsa,
     stack::Stack,
     x509::{
@@ -20,10 +22,10 @@ use boring::{
     },
 };
 use color_eyre::eyre::Result;
-
-use crate::pem::encode_pem;
 use jiff::{Timestamp, Unit, Zoned};
 use serde::Serialize;
+
+use crate::{objects::ObjectName, pem::encode_pem};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SimpleCert {
@@ -63,7 +65,7 @@ impl From<X509> for SimpleCert {
         let subject = Subject::from(&cert);
         let issuer = Issuer::from(&cert);
         let validity = Validity::from(&cert);
-        let public_key = cert.public_key().unwrap();
+        let public_key = cert.public_key().unwrap().public_key_to_der().unwrap();
         let extensions = Extensions::default();
 
         SimpleCert {
@@ -73,7 +75,7 @@ impl From<X509> for SimpleCert {
                 .authority_key_id()
                 .map(|ski| hex::encode(ski.as_slice())),
             issuer,
-            public_key: SimplePublicKey::from(public_key),
+            public_key: SimplePublicKey::from_spki_der(&public_key).unwrap(),
             serial: cert
                 .serial_number()
                 .to_bn()
@@ -205,83 +207,13 @@ impl Default for SimplePublicKey {
     fn default() -> Self {
         SimplePublicKey {
             bits: 0,
-            curve: SimpleCurve::new(Nid::RSA),
+            curve: SimpleCurve::new(ObjectName::lookup_or_undef(public_key::key_type::RSA)),
             kind: SimplePublicKeyKind::RSA {
                 size: 0,
                 modulus: "".to_string(),
                 exponent: "".to_string(),
             },
             pem: Default::default(),
-        }
-    }
-}
-
-impl From<PKey<Public>> for SimplePublicKey {
-    fn from(key: PKey<Public>) -> Self {
-        let kind = match key.id() {
-            Id::RSA => {
-                let rsa = key.rsa().unwrap();
-                SimplePublicKeyKind::RSA {
-                    size: (rsa.size() as usize * 8),
-                    modulus: hex::encode(rsa.n().to_vec()),
-                    exponent: rsa.e().to_dec_str().unwrap().to_string().parse().unwrap(),
-                }
-            }
-            Id::DSA => {
-                let dsa = key.dsa().unwrap();
-                SimplePublicKeyKind::DSA {
-                    size: (dsa.size() as usize * 8),
-                    p: dsa.p().to_hex_str().unwrap().to_string(),
-                    q: dsa.q().to_hex_str().unwrap().to_string(),
-                    g: dsa.g().to_hex_str().unwrap().to_string(),
-                    key: dsa.pub_key().to_hex_str().unwrap().to_string(),
-                }
-            }
-            Id::EC => {
-                let ec = key.ec_key().unwrap();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePublicKeyKind::EC {
-                    // pub_key: hex::encode(ec.public_key().to_bytes(group, form, ctx)),
-                    group: ec.group().curve_name(),
-                    key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(ec.group(), PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                }
-            }
-            Id::ED25519 => {
-                let ec = key.ec_key().unwrap();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePublicKeyKind::Ed25519 {
-                    // pub_key: hex::encode(ec.public_key().to_bytes(group, form, ctx)),
-                    pub_key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(ec.group(), PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                }
-            }
-            Id::ED448 => {
-                let ec = key.ec_key().unwrap();
-                let mut bignum = BigNumContext::new().unwrap();
-                SimplePublicKeyKind::Ed448 {
-                    // pub_key: hex::encode(ec.public_key().to_bytes(group, form, ctx)),
-                    pub_key: hex::encode(
-                        ec.public_key()
-                            .to_bytes(ec.group(), PointConversionForm::COMPRESSED, &mut bignum)
-                            .unwrap(),
-                    ),
-                }
-            }
-            _ => unreachable!(),
-        };
-
-        SimplePublicKey {
-            bits: key.bits() as usize,
-            curve: SimpleCurve::new(key.nid()),
-            kind,
-            pem: String::from_utf8(key.public_key_to_pem().unwrap()).unwrap(),
         }
     }
 }
@@ -303,14 +235,11 @@ pub enum SimplePublicKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_ec_group")]
-        group: Option<Nid>,
+        #[serde(serialize_with = "serialize_opt_object_name")]
+        group: Option<ObjectName>,
         key: String,
     },
     Ed25519 {
-        pub_key: String,
-    },
-    Ed448 {
         pub_key: String,
     },
 }
@@ -498,28 +427,30 @@ fn parse_asn1_time_print(time: &boring::asn1::Asn1TimeRef) -> Zoned {
 
 #[derive(Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimpleCurve {
-    #[serde(serialize_with = "serialize_nid")]
-    curve: Nid,
+    #[serde(serialize_with = "serialize_object_name")]
+    curve: ObjectName,
 }
 
 impl Default for SimpleCurve {
     fn default() -> Self {
-        SimpleCurve { curve: Nid::UNDEF }
+        SimpleCurve {
+            curve: ObjectName::UNDEF,
+        }
     }
 }
 
 impl std::fmt::Debug for SimpleCurve {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "{}", self.curve.long_name().unwrap())
+        write!(f, "{}", self.curve.long_name())
     }
 }
 
 impl SimpleCurve {
-    pub fn new(nid: Nid) -> Self {
-        Self { curve: nid }
+    pub fn new(curve: ObjectName) -> Self {
+        Self { curve }
     }
 
-    pub fn nid(&self) -> Nid {
+    pub fn name(&self) -> ObjectName {
         self.curve
     }
 }
@@ -713,7 +644,8 @@ impl Default for SimpleCsr {
 impl From<X509Req> for SimpleCsr {
     fn from(csr: X509Req) -> Self {
         let subject = Subject::from(&csr);
-        let public_key = SimplePublicKey::from(csr.public_key().unwrap());
+        let public_key = csr.public_key().unwrap().public_key_to_der().unwrap();
+        let public_key = SimplePublicKey::from_spki_der(&public_key).unwrap();
         let (sig_alg, sig) = csr.signature().unwrap();
 
         let csr = SimpleCsr {
@@ -736,6 +668,23 @@ where
     S: serde::Serializer,
 {
     serializer.serialize_str(nid.long_name().unwrap())
+}
+
+fn serialize_object_name<S>(name: &ObjectName, serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    serializer.serialize_str(name.long_name())
+}
+
+fn serialize_opt_object_name<S>(name: &Option<ObjectName>, serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    match name {
+        Some(name) => serialize_object_name(name, serializer),
+        None => serializer.serialize_none(),
+    }
 }
 
 fn serialize_ec_group<S>(group: &Option<Nid>, serializer: S) -> Result<S::Ok, S::Error>

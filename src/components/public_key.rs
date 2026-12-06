@@ -77,7 +77,7 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
             }
         }
         SimplePublicKeyKind::EC { group, key } => {
-            let group = group.and_then(|g| g.short_name().ok()).unwrap_or("unknown");
+            let group = group.map(|g| g.short_name()).unwrap_or("unknown");
 
             element! {
                 View(flex_direction: FlexDirection::Column) {
@@ -102,20 +102,6 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
                     View() {
                         Text(content: "type: ", color: TOP_LEVEL_COLOR)
                         Text(content: "Ed25519 Public Key", color: HIGHLIGHT_COLOR)
-                    }
-                    View() {
-                        Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
-                    }
-                }
-            }
-        }
-        SimplePublicKeyKind::Ed448 { pub_key } => {
-            element! {
-                View(flex_direction: FlexDirection::Column) {
-                    View() {
-                        Text(content: "type: ", color: TOP_LEVEL_COLOR)
-                        Text(content: "Ed448 Public Key", color: HIGHLIGHT_COLOR)
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)

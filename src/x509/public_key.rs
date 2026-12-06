@@ -1,0 +1,216 @@
+//! Parsing of `SubjectPublicKeyInfo`s into [`SimplePublicKey`]s.
+
+use color_eyre::eyre::{bail, eyre, Result};
+use p256::elliptic_curve;
+use x509_parser::{
+    der_parser::asn1_rs::{Any, FromDer, Oid, Tag},
+    prelude::SubjectPublicKeyInfo,
+    public_key::PublicKey,
+};
+
+use super::{bignum, SimpleCurve, SimplePublicKey, SimplePublicKeyKind};
+use crate::{objects::ObjectName, pem::encode_pem};
+
+/// Names BoringSSL gives each type of key, by OID. These are what boring's
+/// `PKey::nid()` returns, which for RSA isn't the `rsaEncryption` OID of the
+/// SubjectPublicKeyInfo but the older `2.5.8.1.1` (`RSA`/`rsa`).
+pub(crate) mod key_type {
+    pub const RSA: &str = "2.5.8.1.1";
+    pub const DSA: &str = "1.2.840.10040.4.1";
+    pub const EC: &str = "1.2.840.10045.2.1";
+    pub const ED25519: &str = "1.3.101.112";
+}
+
+const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
+
+impl SimplePublicKey {
+    /// Parses a DER encoded `SubjectPublicKeyInfo`.
+    ///
+    /// Supports the key types BoringSSL does: RSA, DSA, Ed25519 and EC keys
+    /// on P-224, P-256, P-384 and P-521.
+    pub fn from_spki_der(der: &[u8]) -> Result<Self> {
+        let (_, spki) = SubjectPublicKeyInfo::from_der(der)
+            .map_err(|e| eyre!("parsing SubjectPublicKeyInfo: {e}"))?;
+        let algorithm = spki.algorithm.algorithm.to_id_string();
+
+        let (bits, key_type, kind) = match algorithm.as_str() {
+            RSA_ENCRYPTION => {
+                let PublicKey::RSA(rsa) = spki.parsed()? else {
+                    bail!("invalid RSA public key");
+                };
+                let kind = SimplePublicKeyKind::RSA {
+                    size: bignum::num_bytes(rsa.modulus) * 8,
+                    modulus: hex::encode(bignum::minimal(rsa.modulus)),
+                    exponent: bignum::decimal(rsa.exponent),
+                };
+                (bignum::num_bits(rsa.modulus), key_type::RSA, kind)
+            }
+            key_type::DSA => {
+                let params = spki
+                    .algorithm
+                    .parameters
+                    .as_ref()
+                    .ok_or_else(|| eyre!("DSA public key without parameters"))?;
+                let [p, q, g] = dsa_parameters(params)?;
+                let y = integer(&spki.subject_public_key.data)?;
+                let kind = SimplePublicKeyKind::DSA {
+                    size: dsa_size(q) * 8,
+                    p: bignum::hex(p),
+                    q: bignum::hex(q),
+                    g: bignum::hex(g),
+                    key: bignum::hex(y),
+                };
+                (bignum::num_bits(p), key_type::DSA, kind)
+            }
+            key_type::EC => {
+                let curve = spki
+                    .algorithm
+                    .parameters
+                    .as_ref()
+                    .and_then(|params| params.as_oid().ok())
+                    .ok_or_else(|| eyre!("EC public key without a named curve"))?;
+                let curve = Curve::from_oid(&curve)?;
+                let kind = SimplePublicKeyKind::EC {
+                    group: Some(curve.name()),
+                    key: hex::encode(curve.compress_point(&spki.subject_public_key.data)?),
+                };
+                (curve.bits(), key_type::EC, kind)
+            }
+            key_type::ED25519 => {
+                let key: &[u8] = &spki.subject_public_key.data;
+                if key.len() != 32 {
+                    bail!("Ed25519 public key is {} bytes, not 32", key.len());
+                }
+                let kind = SimplePublicKeyKind::Ed25519 {
+                    pub_key: hex::encode(key),
+                };
+                (253, key_type::ED25519, kind)
+            }
+            _ => bail!("unsupported public key algorithm: {algorithm}"),
+        };
+
+        Ok(SimplePublicKey {
+            bits,
+            curve: SimpleCurve::new(ObjectName::lookup_or_undef(key_type)),
+            kind,
+            pem: encode_pem("PUBLIC KEY", der),
+        })
+    }
+}
+
+/// The elliptic curves BoringSSL supports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Curve {
+    P224,
+    P256,
+    P384,
+    P521,
+}
+
+impl Curve {
+    pub(crate) fn from_oid(oid: &Oid) -> Result<Self> {
+        Ok(match oid.to_id_string().as_str() {
+            "1.3.132.0.33" => Curve::P224,
+            "1.2.840.10045.3.1.7" => Curve::P256,
+            "1.3.132.0.34" => Curve::P384,
+            "1.3.132.0.35" => Curve::P521,
+            other => bail!("unsupported curve: {other}"),
+        })
+    }
+
+    fn oid(self) -> &'static str {
+        match self {
+            Curve::P224 => "1.3.132.0.33",
+            Curve::P256 => "1.2.840.10045.3.1.7",
+            Curve::P384 => "1.3.132.0.34",
+            Curve::P521 => "1.3.132.0.35",
+        }
+    }
+
+    /// BoringSSL's name, e.g. `prime256v1` for P-256.
+    pub(crate) fn name(self) -> ObjectName {
+        ObjectName::lookup_or_undef(self.oid())
+    }
+
+    /// The size of the group order in bits.
+    pub(crate) fn bits(self) -> usize {
+        match self {
+            Curve::P224 => 224,
+            Curve::P256 => 256,
+            Curve::P384 => 384,
+            Curve::P521 => 521,
+        }
+    }
+
+    /// Validates a SEC1 encoded point and returns it in compressed form.
+    pub(crate) fn compress_point(self, point: &[u8]) -> Result<Vec<u8>> {
+        fn compress<C>(point: &[u8]) -> Result<Vec<u8>>
+        where
+            C: elliptic_curve::CurveArithmetic,
+            C::AffinePoint:
+                elliptic_curve::sec1::FromEncodedPoint<C> + elliptic_curve::sec1::ToEncodedPoint<C>,
+            elliptic_curve::FieldBytesSize<C>: elliptic_curve::sec1::ModulusSize,
+        {
+            let key = elliptic_curve::PublicKey::<C>::from_sec1_bytes(point)
+                .map_err(|_| eyre!("invalid EC point"))?;
+            Ok(
+                elliptic_curve::sec1::ToEncodedPoint::to_encoded_point(&key, true)
+                    .as_bytes()
+                    .to_vec(),
+            )
+        }
+
+        match self {
+            Curve::P224 => compress::<p224::NistP224>(point),
+            Curve::P256 => compress::<p256::NistP256>(point),
+            Curve::P384 => compress::<p384::NistP384>(point),
+            Curve::P521 => compress::<p521::NistP521>(point),
+        }
+    }
+}
+
+/// The `p`, `q` and `g` of `Dss-Parms`.
+fn dsa_parameters<'a>(params: &'a Any<'a>) -> Result<[&'a [u8]; 3]> {
+    if params.tag() != Tag::Sequence {
+        bail!("DSA parameters aren't a SEQUENCE");
+    }
+    let mut data = params.data;
+    let mut next = || -> Result<&'a [u8]> {
+        let (rest, value) = Any::from_der(data).map_err(|e| eyre!("DSA parameters: {e}"))?;
+        data = rest;
+        integer_contents(&value)
+    };
+    Ok([next()?, next()?, next()?])
+}
+
+/// The contents of a DER INTEGER.
+fn integer(der: &[u8]) -> Result<&[u8]> {
+    let (_, value) = Any::from_der(der).map_err(|e| eyre!("parsing INTEGER: {e}"))?;
+    integer_contents(&value)
+}
+
+fn integer_contents<'a>(value: &Any<'a>) -> Result<&'a [u8]> {
+    if value.tag() != Tag::Integer {
+        bail!("expected an INTEGER, found {}", value.tag());
+    }
+    if value.data.first().is_some_and(|b| b & 0x80 != 0) {
+        bail!("negative INTEGER");
+    }
+    Ok(value.data)
+}
+
+/// `DSA_size`: the maximum size of a DER encoded DSA signature in bytes.
+pub(crate) fn dsa_size(q: &[u8]) -> usize {
+    fn der_len_len(len: usize) -> usize {
+        if len < 0x80 {
+            1
+        } else {
+            1 + (usize::BITS as usize - len.leading_zeros() as usize).div_ceil(8)
+        }
+    }
+
+    let order_len = bignum::num_bytes(q);
+    let integer_len = 1 + der_len_len(order_len + 1) + 1 + order_len;
+    let value_len = 2 * integer_len;
+    1 + der_len_len(value_len) + value_len
+}
