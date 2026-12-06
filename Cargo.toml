@@ -17,6 +17,7 @@ bin-dir = "{ bin }{ binary-ext }"
 
 [dependencies]
 anyhow = "1.0.95"
+base64 = "0.22"
 boring = { version = "4.14", features = [
   "rpk",
   "pq-experimental",

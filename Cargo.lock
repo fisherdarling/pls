@@ -1939,6 +1939,7 @@ name = "pls-cli"
 version = "0.0.6"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "boring",
  "boring-sys",
  "clap",
