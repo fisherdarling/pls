@@ -8,11 +8,12 @@ use base64::{
 };
 use boring::{
     ec::EcKey,
-    pkey::{PKey, Private, Public},
+    pkey::{PKey, Private},
     rsa::Rsa,
-    x509::{X509Req, X509},
 };
 use regex::bytes::{Regex, RegexBuilder};
+
+use crate::x509::{SimpleCert, SimpleCsr, SimplePublicKey};
 
 /// Standard, padded base64 which, like BoringSSL, accepts non-zero trailing
 /// bits in the final quantum. Many PEM encoders produce these.
@@ -99,7 +100,7 @@ impl Pem {
         &self.label
     }
 
-    pub fn into_cert(self) -> Option<X509> {
+    pub fn into_cert(self) -> Option<SimpleCert> {
         self.parsed.into_cert()
     }
 
@@ -113,10 +114,19 @@ impl TryFrom<RawPem<'_>> for Pem {
 
     fn try_from(value: RawPem) -> Result<Self, Self::Error> {
         let parsed = match value.label.parse()? {
-            Label::Certificate => ParsedPem::Cert(X509::from_der(&value.data)?),
-            Label::CertificateRequest => ParsedPem::CertReq(X509Req::from_der(&value.data)?),
-            Label::PublicKey => ParsedPem::PublicKey(PKey::public_key_from_der(&value.data)?),
-            Label::RsaPublicKey => ParsedPem::RsaPublicKey(Rsa::public_key_from_der(&value.data)?),
+            Label::Certificate => {
+                ParsedPem::Cert(SimpleCert::from_der(&value.data).map_err(anyhow::Error::msg)?)
+            }
+            Label::CertificateRequest => {
+                ParsedPem::CertReq(SimpleCsr::from_der(&value.data).map_err(anyhow::Error::msg)?)
+            }
+            Label::PublicKey => ParsedPem::PublicKey(
+                SimplePublicKey::from_spki_der(&value.data).map_err(anyhow::Error::msg)?,
+            ),
+            Label::RsaPublicKey => ParsedPem::RsaPublicKey(
+                SimplePublicKey::from_rsa_public_key_der(&value.data)
+                    .map_err(anyhow::Error::msg)?,
+            ),
             Label::RsaPrivateKey => {
                 ParsedPem::RsaPrivateKey(Rsa::private_key_from_der(&value.data)?)
             }
@@ -164,15 +174,17 @@ impl FromStr for Label {
     }
 }
 
+// Parsed PEMs are short lived, so boxing the larger variants isn't worth it.
+#[allow(clippy::large_enum_variant)]
 pub enum ParsedPem {
     /// -----BEGIN CERTIFICATE-----
-    Cert(X509),
+    Cert(SimpleCert),
     /// -----BEGIN CERTIFICATE REQUEST-----
-    CertReq(X509Req),
+    CertReq(SimpleCsr),
     /// -----BEGIN PUBLIC KEY-----
-    PublicKey(PKey<Public>),
+    PublicKey(SimplePublicKey),
     /// -----BEGIN RSA PUBLIC KEY-----
-    RsaPublicKey(Rsa<Public>),
+    RsaPublicKey(SimplePublicKey),
     /// -----BEGIN RSA PRIVATE KEY-----
     RsaPrivateKey(Rsa<Private>),
     /// -----BEGIN PRIVATE KEY-----
@@ -182,28 +194,28 @@ pub enum ParsedPem {
 }
 
 impl ParsedPem {
-    pub fn into_cert(self) -> Option<X509> {
+    pub fn into_cert(self) -> Option<SimpleCert> {
         match self {
             Self::Cert(cert) => Some(cert),
             _ => None,
         }
     }
 
-    pub fn into_cert_req(self) -> Option<X509Req> {
+    pub fn into_cert_req(self) -> Option<SimpleCsr> {
         match self {
             Self::CertReq(cert_req) => Some(cert_req),
             _ => None,
         }
     }
 
-    pub fn into_public_key(self) -> Option<PKey<Public>> {
+    pub fn into_public_key(self) -> Option<SimplePublicKey> {
         match self {
             Self::PublicKey(pkey) => Some(pkey),
             _ => None,
         }
     }
 
-    pub fn into_rsa_public_key(self) -> Option<Rsa<Public>> {
+    pub fn into_rsa_public_key(self) -> Option<SimplePublicKey> {
         match self {
             Self::RsaPublicKey(rsa) => Some(rsa),
             _ => None,
@@ -263,9 +275,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(pems.len(), 1);
-        let cert = pems.pop().unwrap().parsed.into_cert().unwrap();
-
-        let simple_cert = crate::x509::SimpleCert::from(cert);
+        let simple_cert = pems.pop().unwrap().parsed.into_cert().unwrap();
         assert_eq!(
             simple_cert.fingerprints.sha256,
             "876172fb012989edbc93d2c4c34399f1dff9b5e90f0f30b9c6d2ed82ec184620"
@@ -283,9 +293,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(pems.len(), 1);
-        let cert = pems.pop().unwrap().parsed.into_cert().unwrap();
-
-        let simple_cert = crate::x509::SimpleCert::from(cert);
+        let simple_cert = pems.pop().unwrap().parsed.into_cert().unwrap();
         assert_eq!(
             simple_cert.fingerprints.sha256,
             "876172fb012989edbc93d2c4c34399f1dff9b5e90f0f30b9c6d2ed82ec184620"
@@ -300,7 +308,6 @@ mod tests {
             .flatten()
             .flat_map(Pem::try_from)
             .flat_map(|pem| pem.parsed.into_cert())
-            .map(SimpleCert::from)
             .collect();
 
         assert_eq!(certs.len(), 3);
@@ -327,7 +334,6 @@ mod tests {
             .flatten()
             .flat_map(Pem::try_from)
             .flat_map(|pem| pem.parsed.into_cert())
-            .map(SimpleCert::from)
             .collect();
 
         assert_eq!(certs.len(), 2);
@@ -390,8 +396,7 @@ mod tests {
         assert_eq!(pems.len(), 1);
         let parsed = pems.pop().unwrap().parsed;
 
-        let csr = parsed.into_cert_req().unwrap();
-        let simple_csr = crate::x509::SimpleCsr::from(csr);
+        let simple_csr = parsed.into_cert_req().unwrap();
         assert_eq!(simple_csr.subject.name, "C=EN, ST=none, L=none, O=Wikipedia, OU=none, CN=*.wikipedia.org/emailAddress=none@none.com");
     }
 }
