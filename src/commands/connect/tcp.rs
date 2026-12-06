@@ -75,7 +75,7 @@ pub(super) async fn run(cmd: &Connect, format: Format) -> color_eyre::Result<()>
         };
 
         if let Some(cert) = certs.first_mut() {
-            cert.apply_verify_result(tls.ssl().verify_result());
+            cert.apply_verify_result(tls.ssl().verify_result().map_err(|e| e.to_string()));
         }
 
         if cmd.no_cert {
