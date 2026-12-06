@@ -240,11 +240,11 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
         SimplePublicKeyKind::EC { group, key } => {
             element! {
                 View(flex_direction: FlexDirection::Column) {
-                    #(group.map(|nid| {
+                    #(group.map(|group| {
                         element! {
                             View() {
                                 Text(content: "group: ") {}
-                                Text(content: nid.short_name().unwrap(), color: HIGHLIGHT_COLOR)
+                                Text(content: group.short_name(), color: HIGHLIGHT_COLOR)
                             }
                         }
                     }))
@@ -283,7 +283,7 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
         View(flex_direction: FlexDirection::Column) {
             View(gap: 1) {
                 Text(content: "public key:", color: TOP_LEVEL_COLOR) {}
-                Text(content: format!("{} ({} bits)", props.public_key.curve.nid().short_name().unwrap(), props.public_key.bits))
+                Text(content: format!("{} ({} bits)", props.public_key.curve.name().short_name(), props.public_key.bits))
             }
             View(margin_left: 4) {
                 #(public_key_element)

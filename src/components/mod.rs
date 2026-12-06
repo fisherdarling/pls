@@ -65,7 +65,14 @@ impl ParseResult {
                     parse_result.private_keys.push(SimplePrivateKey::from(key))
                 }
                 ParsedPem::PublicKey(key) => {
-                    parse_result.public_keys.push(SimplePublicKey::from(key))
+                    let der = key.public_key_to_der();
+                    match der
+                        .map_err(Into::into)
+                        .and_then(|der| SimplePublicKey::from_spki_der(&der))
+                    {
+                        Ok(key) => parse_result.public_keys.push(key),
+                        Err(err) => tracing::warn!("unsupported public key: {err}"),
+                    }
                 }
                 variant => {
                     tracing::warn!("unsupported pem variant: {:?}", variant);
