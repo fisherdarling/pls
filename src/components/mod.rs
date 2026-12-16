@@ -11,6 +11,7 @@ use crate::{
     x509::{SimpleCert, SimpleCsr, SimplePrivateKey, SimplePublicKey},
 };
 
+#[cfg(feature = "connect")]
 pub mod connection;
 pub mod csr;
 pub mod keys;
