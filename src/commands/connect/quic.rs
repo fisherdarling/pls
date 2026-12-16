@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use boring::ssl::{SslContextBuilder, SslMethod, SslVerifyMode};
-use boring::x509::X509;
 use color_eyre::eyre::{eyre, Context};
 use tokio::sync::oneshot;
 use tokio_quiche::quic::{ConnectionHook, HandshakeInfo, QuicheConnection};
@@ -11,9 +10,8 @@ use tokio_quiche::settings::{CertificateKind, Hooks, QuicSettings, TlsCertificat
 use tokio_quiche::socket::Socket;
 use tokio_quiche::{ApplicationOverQuic, ConnectionParams, QuicResult};
 
+use super::connection::{Connection, Time, Transport};
 use crate::components::connection::{print_tls_connection_with_certs, ConnectionWithCerts};
-use crate::connection::{Connection, Time, Transport};
-use crate::x509::SimpleCert;
 
 use crate::commands::Format;
 
@@ -133,14 +131,10 @@ impl ApplicationOverQuic for InspectApp {
         tracing::debug!("QUIC handshake completed in {:?}", time.tls);
 
         let ssl = qconn.as_mut();
-        let verify_result = ssl.verify_result();
+        let verify_result = ssl.verify_result().map_err(|e| e.to_string());
         let tls = Connection::from((Transport::QUIC, time, &*ssl));
 
-        let mut certs: Vec<SimpleCert> = der_chain
-            .iter()
-            .filter_map(|der| X509::from_der(der).ok())
-            .map(SimpleCert::from)
-            .collect();
+        let mut certs = super::parse_peer_certs(der_chain.iter().map(Vec::as_slice));
         if let Some(cert) = certs.first_mut() {
             cert.apply_verify_result(verify_result);
         }
