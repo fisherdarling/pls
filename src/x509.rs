@@ -2,6 +2,7 @@ mod bignum;
 mod name;
 mod private_key;
 mod public_key;
+mod signature;
 
 use std::{
     fmt::{self, Display, Formatter},
@@ -24,7 +25,9 @@ use x509_parser::{
     time::ASN1Time,
 };
 
-use crate::{objects::ObjectName, pem::encode_pem};
+pub use public_key::{Curve, KeyType};
+
+use crate::pem::encode_pem;
 
 #[derive(Default, Debug, Clone, Serialize)]
 pub struct SimpleCert {
@@ -73,11 +76,7 @@ impl SimpleCert {
             serial: serial_hex(cert.raw_serial()),
             validity: Validity::from(&cert),
             signature: Signature {
-                algorithm: ObjectName::lookup_or_undef(
-                    &cert.signature_algorithm.algorithm.to_id_string(),
-                )
-                .short_name()
-                .to_string(),
+                algorithm: signature::name(&cert.signature_algorithm.algorithm.to_id_string()),
                 value: hex::encode(&cert.signature_value.data),
             },
             key_usage: SimpleKeyUsage::from(&cert),
@@ -204,8 +203,9 @@ impl Fingerprints {
 #[derive(Debug, Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimplePublicKey {
     pub bits: usize,
-    #[serde(flatten)]
-    pub curve: SimpleCurve,
+    /// Named `curve` in the JSON output for compatibility.
+    #[serde(rename = "curve")]
+    pub key_type: KeyType,
     #[serde(flatten)]
     pub kind: SimplePublicKeyKind,
     pub pem: String,
@@ -215,7 +215,7 @@ impl Default for SimplePublicKey {
     fn default() -> Self {
         SimplePublicKey {
             bits: 0,
-            curve: SimpleCurve::new(ObjectName::lookup_or_undef(public_key::key_type::RSA)),
+            key_type: KeyType::Rsa,
             kind: SimplePublicKeyKind::RSA {
                 size: 0,
                 modulus: "".to_string(),
@@ -243,8 +243,7 @@ pub enum SimplePublicKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_opt_object_name")]
-        group: Option<ObjectName>,
+        group: Curve,
         key: String,
     },
     Ed25519 {
@@ -432,36 +431,6 @@ impl From<&X509Certificate<'_>> for SimpleKeyUsage {
     }
 }
 
-#[derive(Clone, Serialize, Hash, PartialEq, Eq)]
-pub struct SimpleCurve {
-    #[serde(serialize_with = "serialize_object_name")]
-    curve: ObjectName,
-}
-
-impl Default for SimpleCurve {
-    fn default() -> Self {
-        SimpleCurve {
-            curve: ObjectName::UNDEF,
-        }
-    }
-}
-
-impl std::fmt::Debug for SimpleCurve {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "{}", self.curve.long_name())
-    }
-}
-
-impl SimpleCurve {
-    pub fn new(curve: ObjectName) -> Self {
-        Self { curve }
-    }
-
-    pub fn name(&self) -> ObjectName {
-        self.curve
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimplePrivateKey {
     pub bits: usize,
@@ -507,8 +476,7 @@ pub enum SimplePrivateKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_opt_object_name")]
-        group: Option<ObjectName>,
+        group: Curve,
         pub_key: String,
         key: String,
     },
@@ -539,30 +507,11 @@ impl SimpleCsr {
                 csr.certification_request_info.subject_pki.raw,
             )?,
             signature: Signature {
-                algorithm: ObjectName::lookup_or_undef(&algorithm)
-                    .short_name()
-                    .to_string(),
+                algorithm: signature::name(&algorithm),
                 value: hex::encode(&csr.signature_value.data),
             },
             pem: encode_pem("CERTIFICATE REQUEST", der),
         })
-    }
-}
-
-fn serialize_object_name<S>(name: &ObjectName, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    serializer.serialize_str(name.long_name())
-}
-
-fn serialize_opt_object_name<S>(name: &Option<ObjectName>, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    match name {
-        Some(name) => serialize_object_name(name, serializer),
-        None => serializer.serialize_none(),
     }
 }
 

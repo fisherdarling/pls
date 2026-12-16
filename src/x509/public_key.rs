@@ -2,26 +2,50 @@
 
 use color_eyre::eyre::{bail, eyre, Result};
 use p256::elliptic_curve;
+use serde::{Serialize, Serializer};
 use x509_parser::{
     der_parser::asn1_rs::{Any, FromDer, Tag},
     prelude::SubjectPublicKeyInfo,
     public_key::{PublicKey, RSAPublicKey},
 };
 
-use super::{bignum, SimpleCurve, SimplePublicKey, SimplePublicKeyKind};
-use crate::{objects::ObjectName, pem::encode_pem};
+use super::{bignum, SimplePublicKey, SimplePublicKeyKind};
+use crate::pem::encode_pem;
 
-/// Names BoringSSL gives each type of key, by OID. These are what boring's
-/// `PKey::nid()` returns, which for RSA isn't the `rsaEncryption` OID of the
-/// SubjectPublicKeyInfo but the older `2.5.8.1.1` (`RSA`/`rsa`).
+/// The OIDs of the types of key in a `SubjectPublicKeyInfo`.
 pub(crate) mod key_type {
-    pub const RSA: &str = "2.5.8.1.1";
+    pub const RSA: &str = "1.2.840.113549.1.1.1";
     pub const DSA: &str = "1.2.840.10040.4.1";
     pub const EC: &str = "1.2.840.10045.2.1";
     pub const ED25519: &str = "1.3.101.112";
 }
 
-const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
+/// The type of a public key.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum KeyType {
+    #[default]
+    Rsa,
+    Dsa,
+    Ec,
+    Ed25519,
+}
+
+impl KeyType {
+    pub fn name(self) -> &'static str {
+        match self {
+            KeyType::Rsa => "RSA",
+            KeyType::Dsa => "DSA",
+            KeyType::Ec => "EC",
+            KeyType::Ed25519 => "Ed25519",
+        }
+    }
+}
+
+impl Serialize for KeyType {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.name())
+    }
+}
 
 impl SimplePublicKey {
     /// Parses a DER encoded `SubjectPublicKeyInfo`.
@@ -34,11 +58,11 @@ impl SimplePublicKey {
         let algorithm = spki.algorithm.algorithm.to_id_string();
 
         let (bits, key_type, kind) = match algorithm.as_str() {
-            RSA_ENCRYPTION => {
+            key_type::RSA => {
                 let PublicKey::RSA(rsa) = spki.parsed()? else {
                     bail!("invalid RSA public key");
                 };
-                (bignum::num_bits(rsa.modulus), key_type::RSA, rsa_kind(&rsa))
+                (bignum::num_bits(rsa.modulus), KeyType::Rsa, rsa_kind(&rsa))
             }
             key_type::DSA => {
                 let params = spki
@@ -55,7 +79,7 @@ impl SimplePublicKey {
                     g: bignum::hex(g),
                     key: bignum::hex(y),
                 };
-                (bignum::num_bits(p), key_type::DSA, kind)
+                (bignum::num_bits(p), KeyType::Dsa, kind)
             }
             key_type::EC => {
                 // Like BoringSSL, only named curves are supported here, unlike
@@ -68,10 +92,10 @@ impl SimplePublicKey {
                     .ok_or_else(|| eyre!("EC public key without a named curve"))?;
                 let curve = Curve::from_oid(&curve.to_id_string())?;
                 let kind = SimplePublicKeyKind::EC {
-                    group: Some(curve.name()),
+                    group: curve,
                     key: hex::encode(curve.compress_point(&spki.subject_public_key.data)?),
                 };
-                (curve.bits(), key_type::EC, kind)
+                (curve.bits(), KeyType::Ec, kind)
             }
             key_type::ED25519 => {
                 let key: &[u8] = &spki.subject_public_key.data;
@@ -81,14 +105,14 @@ impl SimplePublicKey {
                 let kind = SimplePublicKeyKind::Ed25519 {
                     pub_key: hex::encode(key),
                 };
-                (253, key_type::ED25519, kind)
+                (253, KeyType::Ed25519, kind)
             }
             _ => bail!("unsupported public key algorithm: {algorithm}"),
         };
 
         Ok(SimplePublicKey {
             bits,
-            curve: SimpleCurve::new(ObjectName::lookup_or_undef(key_type)),
+            key_type,
             kind,
             pem: encode_pem("PUBLIC KEY", der),
         })
@@ -103,7 +127,7 @@ impl SimplePublicKey {
 
         Ok(SimplePublicKey {
             bits: bignum::num_bits(rsa.modulus),
-            curve: SimpleCurve::new(ObjectName::lookup_or_undef(key_type::RSA)),
+            key_type: KeyType::Rsa,
             kind: rsa_kind(&rsa),
             pem: encode_pem("RSA PUBLIC KEY", der),
         })
@@ -119,8 +143,8 @@ fn rsa_kind(rsa: &RSAPublicKey) -> SimplePublicKeyKind {
 }
 
 /// The elliptic curves BoringSSL supports.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Curve {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Curve {
     P224,
     P256,
     P384,
@@ -148,9 +172,15 @@ impl Curve {
         }
     }
 
-    /// BoringSSL's name, e.g. `prime256v1` for P-256.
-    pub(crate) fn name(self) -> ObjectName {
-        ObjectName::lookup_or_undef(self.oid())
+    /// The curve's NIST name, which is also what `pls connect` shows for a
+    /// key exchange on it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Curve::P224 => "P-224",
+            Curve::P256 => "P-256",
+            Curve::P384 => "P-384",
+            Curve::P521 => "P-521",
+        }
     }
 
     /// The size of the group order in bits.
@@ -191,6 +221,12 @@ impl Curve {
             Curve::P384 => compress::<p384::NistP384>(point),
             Curve::P521 => compress::<p521::NistP521>(point),
         }
+    }
+}
+
+impl Serialize for Curve {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.name())
     }
 }
 

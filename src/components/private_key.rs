@@ -105,7 +105,7 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
             pub_key,
             key,
         } => {
-            let group = group.map(|g| g.short_name()).unwrap_or("unknown");
+            let group = group.name();
 
             element! {
                 View(flex_direction: FlexDirection::Column) {
