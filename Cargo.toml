@@ -58,3 +58,6 @@ tokio-boring = { git = "https://github.com/fisherdarling/boring", rev = "651ab50
 
 [profile.release]
 debug = true
+
+[dev-dependencies]
+insta = { version = "1.49.0", features = ["glob", "json"] }

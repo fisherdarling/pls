@@ -1,0 +1,90 @@
+---
+source: src/snapshot_tests.rs
+expression: snapshot
+input_file: test-data/csr/test.csr
+---
+--- json
+{
+  "certs": [],
+  "csrs": [
+    {
+      "subject": {
+        "name": "C=FR, ST=Ile-de-France, L=PARIS LA DEFENSE, O=ACME GROUPE, OU=IS Services, CN=acme.com",
+        "ski": null,
+        "sans": {
+          "dns": [
+            "acme.com",
+            "subdomain.acme.com",
+            "another.acme.com"
+          ]
+        }
+      },
+      "public_key": {
+        "bits": 2048,
+        "curve": "rsa",
+        "type": "rsa",
+        "size": 2048,
+        "modulus": "92bda1a6afcf9efc30b65d0782fddd30d6b1d03a14549b2f9143a2c4d3e249ea64e363971cf34249b19a611418365ed800951ac6e8562ba7b8ab94d94cc1f145a985e052bc75c47a23a87dca8cfca57e889d7a19297875453881eccee18a4168f0596328042e7f1ae31725e72b70d0c288032f7b91569fbb829fce8683881998e13716b7821872329744609af0bfc1123ed5976ef1cd8acca07ce71ea42f92269c6ea9d76e72f8966c14b9f28c2d5a085b106b34b5632af30ed3a8128218ff55ae63559ab02139924d1337c1030f4ec152a836e2cadbdbbbf5d61b3bc945bea26411f9538e34fa2d7e72d895366d75136e9cd01889d2923c9c692d36b9e663d7",
+        "exponent": "65537",
+        "pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkr2hpq/Pnvwwtl0Hgv3d\nMNax0DoUVJsvkUOixNPiSepk42OXHPNCSbGaYRQYNl7YAJUaxuhWK6e4q5TZTMHx\nRamF4FK8dcR6I6h9yoz8pX6InXoZKXh1RTiB7M7hikFo8FljKAQufxrjFyXnK3DQ\nwogDL3uRVp+7gp/OhoOIGZjhNxa3ghhyMpdEYJrwv8ESPtWXbvHNisygfOcepC+S\nJpxuqdducviWbBS58owtWghbEGs0tWMq8w7TqBKCGP9VrmNVmrAhOZJNEzfBAw9O\nwVKoNuLK29u79dYbO8lFvqJkEflTjjT6LX5y2JU2bXUTbpzQGInSkjycaS02ueZj\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+      },
+      "signature": {
+        "algorithm": "RSA-SHA256",
+        "value": "00d03853273970243b4c6ddf773228cd0cb1d064caeff19dfac5c9a5894dec52e40ae7a468988fd7f3964256c8969329d39926ea02a90c07b9bccb0017501ef04334b233e8271e6a69e294d9d28af82c2adde63a2328f0292a80db40a8110fedb52c96eabc0cabc03f83ce2461c7a25f84809f3d5bb54fd6a68096da6c48e36cc33c99a7351e4677fe66bca5fb0d0af8b5765506b9f5bfeb0badc95384ad3786985aa36562ef408a31f251e45fe529f8173a9622b53e7ee2980d3812f847b4a246398f8f416704ab3a23808e3f53305be7533c31cccd26cccb87def724ab9a04476ba1c4c55cf27c4f11a90f3a83d5b994e6f55b8f0cf976b1f53d089fb8f29a"
+      },
+      "pem": "-----BEGIN CERTIFICATE REQUEST-----\nMIIDEDCCAfgCAQAwfzELMAkGA1UEBhMCRlIxFjAUBgNVBAgMDUlsZS1kZS1GcmFu\nY2UxGTAXBgNVBAcMEFBBUklTIExBIERFRkVOU0UxFDASBgNVBAoMC0FDTUUgR1JP\nVVBFMRQwEgYDVQQLDAtJUyBTZXJ2aWNlczERMA8GA1UEAwwIYWNtZS5jb20wggEi\nMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCSvaGmr8+e/DC2XQeC/d0w1rHQ\nOhRUmy+RQ6LE0+JJ6mTjY5cc80JJsZphFBg2XtgAlRrG6FYrp7irlNlMwfFFqYXg\nUrx1xHojqH3KjPylfoidehkpeHVFOIHszuGKQWjwWWMoBC5/GuMXJecrcNDCiAMv\ne5FWn7uCn86Gg4gZmOE3FreCGHIyl0RgmvC/wRI+1Zdu8c2KzKB85x6kL5ImnG6p\n125y+JZsFLnyjC1aCFsQazS1YyrzDtOoEoIY/1WuY1WasCE5kk0TN8EDD07BUqg2\n4srb27v11hs7yUW+omQR+VOONPotfnLYlTZtdRNunNAYidKSPJxpLTa55mPXAgMB\nAAGgTDBKBgkqhkiG9w0BCQ4xPTA7MDkGA1UdEQQyMDCCCGFjbWUuY29tghJzdWJk\nb21haW4uYWNtZS5jb22CEGFub3RoZXIuYWNtZS5jb20wDQYJKoZIhvcNAQELBQAD\nggEBAADQOFMnOXAkO0xt33cyKM0MsdBkyu/xnfrFyaWJTexS5ArnpGiYj9fzlkJW\nyJaTKdOZJuoCqQwHubzLABdQHvBDNLIz6CceamnilNnSivgsKt3mOiMo8CkqgNtA\nqBEP7bUsluq8DKvAP4POJGHHol+EgJ89W7VP1qaAltpsSONswzyZpzUeRnf+Zryl\n+w0K+LV2VQa59b/rC63JU4StN4aYWqNlYu9AijHyUeRf5Sn4FzqWIrU+fuKYDTgS\n+Ee0okY5j49BZwSrOiOAjj9TMFvnUzwxzM0mzMuH3vckq5oER2uhxMVc8nxPEakP\nOoPVuZTm9VuPDPl2sfU9CJ+48po=\n-----END CERTIFICATE REQUEST-----\n"
+    }
+  ],
+  "private_keys": [],
+  "public_keys": []
+}
+--- text
+
+ csr #1:
+ subject: C=FR, ST=Ile-de-France, L=PARIS LA DEFENSE, O=ACME GROUPE, OU=IS Services, CN=acme.com
+     dns: acme.com subdomain.acme.com another.acme.com
+ public key: RSA (2048 bits)
+     exponent: 65537
+     modulus: 92bda1a6afcf9efc30b65d0782fddd30d6b1d03a14549b2f9143a2
+              c4d3e249ea64e363971cf34249b19a611418365ed800951ac6e856
+              2ba7b8ab94d94cc1f145a985e052bc75c47a23a87dca8cfca57e88
+              9d7a19297875453881eccee18a4168f0596328042e7f1ae31725e7
+              2b70d0c288032f7b91569fbb829fce8683881998e13716b7821872
+              329744609af0bfc1123ed5976ef1cd8acca07ce71ea42f92269c6e
+              a9d76e72f8966c14b9f28c2d5a085b106b34b5632af30ed3a81282
+              18ff55ae63559ab02139924d1337c1030f4ec152a836e2cadbdbbb
+              f5d61b3bc945bea26411f9538e34fa2d7e72d895366d75136e9cd0
+              1889d2923c9c692d36b9e663d7
+ signature: RSA-SHA256
+     00d03853273970243b4c6ddf773228cd0cb1d064caeff19dfac5c9
+     a5894dec52e40ae7a468988fd7f3964256c8969329d39926ea02a9
+     0c07b9bccb0017501ef04334b233e8271e6a69e294d9d28af82c2a
+     dde63a2328f0292a80db40a8110fedb52c96eabc0cabc03f83ce24
+     61c7a25f84809f3d5bb54fd6a68096da6c48e36cc33c99a7351e46
+     77fe66bca5fb0d0af8b5765506b9f5bfeb0badc95384ad3786985a
+     a36562ef408a31f251e45fe529f8173a9622b53e7ee2980d3812f8
+     47b4a246398f8f416704ab3a23808e3f53305be7533c31cccd26cc
+     cb87def724ab9a04476ba1c4c55cf27c4f11a90f3a83d5b994e6f5
+     5b8f0cf976b1f53d089fb8f29a
+
+
+--- pem
+-----BEGIN CERTIFICATE REQUEST-----
+MIIDEDCCAfgCAQAwfzELMAkGA1UEBhMCRlIxFjAUBgNVBAgMDUlsZS1kZS1GcmFu
+Y2UxGTAXBgNVBAcMEFBBUklTIExBIERFRkVOU0UxFDASBgNVBAoMC0FDTUUgR1JP
+VVBFMRQwEgYDVQQLDAtJUyBTZXJ2aWNlczERMA8GA1UEAwwIYWNtZS5jb20wggEi
+MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCSvaGmr8+e/DC2XQeC/d0w1rHQ
+OhRUmy+RQ6LE0+JJ6mTjY5cc80JJsZphFBg2XtgAlRrG6FYrp7irlNlMwfFFqYXg
+Urx1xHojqH3KjPylfoidehkpeHVFOIHszuGKQWjwWWMoBC5/GuMXJecrcNDCiAMv
+e5FWn7uCn86Gg4gZmOE3FreCGHIyl0RgmvC/wRI+1Zdu8c2KzKB85x6kL5ImnG6p
+125y+JZsFLnyjC1aCFsQazS1YyrzDtOoEoIY/1WuY1WasCE5kk0TN8EDD07BUqg2
+4srb27v11hs7yUW+omQR+VOONPotfnLYlTZtdRNunNAYidKSPJxpLTa55mPXAgMB
+AAGgTDBKBgkqhkiG9w0BCQ4xPTA7MDkGA1UdEQQyMDCCCGFjbWUuY29tghJzdWJk
+b21haW4uYWNtZS5jb22CEGFub3RoZXIuYWNtZS5jb20wDQYJKoZIhvcNAQELBQAD
+ggEBAADQOFMnOXAkO0xt33cyKM0MsdBkyu/xnfrFyaWJTexS5ArnpGiYj9fzlkJW
+yJaTKdOZJuoCqQwHubzLABdQHvBDNLIz6CceamnilNnSivgsKt3mOiMo8CkqgNtA
+qBEP7bUsluq8DKvAP4POJGHHol+EgJ89W7VP1qaAltpsSONswzyZpzUeRnf+Zryl
++w0K+LV2VQa59b/rC63JU4StN4aYWqNlYu9AijHyUeRf5Sn4FzqWIrU+fuKYDTgS
++Ee0okY5j49BZwSrOiOAjj9TMFvnUzwxzM0mzMuH3vckq5oER2uhxMVc8nxPEakP
+OoPVuZTm9VuPDPl2sfU9CJ+48po=
+-----END CERTIFICATE REQUEST-----

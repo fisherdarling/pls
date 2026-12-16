@@ -41,37 +41,47 @@ pub(crate) fn round_relative_human(span: Span, relative_to: Zoned) -> Span {
     span.round(round_config).expect("unable to round span")
 }
 
+#[derive(Debug, Default, Serialize)]
+pub(crate) struct ParseResult {
+    pub certs: Vec<SimpleCert>,
+    pub csrs: Vec<SimpleCsr>,
+    pub private_keys: Vec<SimplePrivateKey>,
+    pub public_keys: Vec<SimplePublicKey>,
+}
+
+impl ParseResult {
+    pub(crate) fn from_pems(pems: impl IntoIterator<Item = Pem>) -> Self {
+        let mut parse_result = ParseResult::default();
+        for pem in pems {
+            tracing::debug!("parsing pem: {:?}", pem);
+
+            match pem.into_parsed_pem() {
+                ParsedPem::Cert(cert) => parse_result.certs.push(SimpleCert::from(cert)),
+                ParsedPem::CertReq(csr) => parse_result.csrs.push(SimpleCsr::from(csr)),
+                ParsedPem::PrivateKey(key) => {
+                    parse_result.private_keys.push(SimplePrivateKey::from(key))
+                }
+                ParsedPem::RsaPrivateKey(key) => {
+                    parse_result.private_keys.push(SimplePrivateKey::from(key))
+                }
+                ParsedPem::PublicKey(key) => {
+                    parse_result.public_keys.push(SimplePublicKey::from(key))
+                }
+                variant => {
+                    tracing::warn!("unsupported pem variant: {:?}", variant);
+                }
+            }
+        }
+
+        parse_result
+    }
+}
+
 pub(crate) fn print_pems(
     format: Format,
     pems: impl IntoIterator<Item = Pem>,
 ) -> Result<(), color_eyre::eyre::Error> {
-    #[derive(Debug, Default, Serialize)]
-    struct ParseResult {
-        pub certs: Vec<SimpleCert>,
-        pub csrs: Vec<SimpleCsr>,
-        pub private_keys: Vec<SimplePrivateKey>,
-        pub public_keys: Vec<SimplePublicKey>,
-    }
-
-    let mut parse_result = ParseResult::default();
-    for pem in pems {
-        tracing::debug!("parsing pem: {:?}", pem);
-
-        match pem.into_parsed_pem() {
-            ParsedPem::Cert(cert) => parse_result.certs.push(SimpleCert::from(cert)),
-            ParsedPem::CertReq(csr) => parse_result.csrs.push(SimpleCsr::from(csr)),
-            ParsedPem::PrivateKey(key) => {
-                parse_result.private_keys.push(SimplePrivateKey::from(key))
-            }
-            ParsedPem::RsaPrivateKey(key) => {
-                parse_result.private_keys.push(SimplePrivateKey::from(key))
-            }
-            ParsedPem::PublicKey(key) => parse_result.public_keys.push(SimplePublicKey::from(key)),
-            variant => {
-                tracing::warn!("unsupported pem variant: {:?}", variant);
-            }
-        }
-    }
+    let parse_result = ParseResult::from_pems(pems);
 
     match format {
         Format::Json => {
