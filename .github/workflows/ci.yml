@@ -23,8 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         # boring/boring-sys builds BoringSSL via cmake, so we build natively
-        # on each platform rather than cross-compiling.
-        os: [ubuntu-latest, macos-14]
+        # on each platform rather than cross-compiling. The images are pinned:
+        # boring-sys doesn't build on ubuntu-26.04, where its bindings come out
+        # without struct fields.
+        os: [ubuntu-24.04, macos-15]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -44,7 +46,7 @@ jobs:
 
   lint:
     name: Rustfmt & Clippy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
