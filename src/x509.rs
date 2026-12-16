@@ -2,6 +2,7 @@ mod bignum;
 mod name;
 mod private_key;
 mod public_key;
+mod signature;
 
 use std::{
     fmt::{self, Display, Formatter},
@@ -26,7 +27,7 @@ use x509_parser::{
 
 pub use public_key::{Curve, KeyType};
 
-use crate::{objects::ObjectName, pem::encode_pem};
+use crate::pem::encode_pem;
 
 #[derive(Default, Debug, Clone, Serialize)]
 pub struct SimpleCert {
@@ -75,11 +76,7 @@ impl SimpleCert {
             serial: serial_hex(cert.raw_serial()),
             validity: Validity::from(&cert),
             signature: Signature {
-                algorithm: ObjectName::lookup_or_undef(
-                    &cert.signature_algorithm.algorithm.to_id_string(),
-                )
-                .short_name()
-                .to_string(),
+                algorithm: signature::name(&cert.signature_algorithm.algorithm.to_id_string()),
                 value: hex::encode(&cert.signature_value.data),
             },
             key_usage: SimpleKeyUsage::from(&cert),
@@ -510,9 +507,7 @@ impl SimpleCsr {
                 csr.certification_request_info.subject_pki.raw,
             )?,
             signature: Signature {
-                algorithm: ObjectName::lookup_or_undef(&algorithm)
-                    .short_name()
-                    .to_string(),
+                algorithm: signature::name(&algorithm),
                 value: hex::encode(&csr.signature_value.data),
             },
             pem: encode_pem("CERTIFICATE REQUEST", der),
