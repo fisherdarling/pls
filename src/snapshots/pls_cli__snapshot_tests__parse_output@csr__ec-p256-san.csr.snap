@@ -1,0 +1,70 @@
+---
+source: src/snapshot_tests.rs
+expression: snapshot
+input_file: test-data/csr/ec-p256-san.csr
+---
+--- json
+{
+  "certs": [],
+  "csrs": [
+    {
+      "subject": {
+        "name": "CN=csr.example.com, O=pls",
+        "ski": null,
+        "sans": {
+          "dns": [
+            "csr.example.com"
+          ],
+          "ip": [
+            "198.51.100.7"
+          ],
+          "email": [
+            "csr@example.com"
+          ]
+        }
+      },
+      "public_key": {
+        "bits": 256,
+        "curve": "id-ecPublicKey",
+        "type": "ec",
+        "group": "prime256v1",
+        "key": "02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a68389f20adf0",
+        "pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZD8wOMjha5X0Zo7bocVjhUL5QgD9\nuo8ZkSpoOJ8grfAO9zyu4OZ6DYMtIr3Hnfj5xmmEQGpg5pm8TkrOFrt8gA==\n-----END PUBLIC KEY-----\n"
+      },
+      "signature": {
+        "algorithm": "ecdsa-with-SHA256",
+        "value": "3046022100bd313fb027797d166978c8410f1fc2719ccb21a2d4c0c42e2e16e9ac575314280221009632e917aaa0c8ca5a082b45eb8ca4eaf8f0032a9bb125f2ddf2dba0dfe07992"
+      },
+      "pem": "-----BEGIN CERTIFICATE REQUEST-----\nMIIBKDCBzgIBADAoMRgwFgYDVQQDDA9jc3IuZXhhbXBsZS5jb20xDDAKBgNVBAoM\nA3BsczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABGQ/MDjI4WuV9GaO26HFY4VC\n+UIA/bqPGZEqaDifIK3wDvc8ruDmeg2DLSK9x534+cZphEBqYOaZvE5Kzha7fICg\nRDBCBgkqhkiG9w0BCQ4xNTAzMDEGA1UdEQQqMCiCD2Nzci5leGFtcGxlLmNvbYcE\nxjNkB4EPY3NyQGV4YW1wbGUuY29tMAoGCCqGSM49BAMCA0kAMEYCIQC9MT+wJ3l9\nFml4yEEPH8JxnMshotTAxC4uFumsV1MUKAIhAJYy6ReqoMjKWggrReuMpOr48AMq\nm7El8t3y26Df4HmS\n-----END CERTIFICATE REQUEST-----\n"
+    }
+  ],
+  "private_keys": [],
+  "public_keys": []
+}
+--- text
+
+ csr #1:
+ subject: CN=csr.example.com, O=pls
+     dns: csr.example.com
+     ip: 198.51.100.7
+     email: csr@example.com
+ public key: id-ecPublicKey (256 bits)
+     group: prime256v1
+     key: 02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a
+          68389f20adf0
+ signature: ecdsa-with-SHA256
+     3046022100bd313fb027797d166978c8410f1fc2719ccb21a2d4c0
+     c42e2e16e9ac575314280221009632e917aaa0c8ca5a082b45eb8c
+     a4eaf8f0032a9bb125f2ddf2dba0dfe07992
+
+
+--- pem
+-----BEGIN CERTIFICATE REQUEST-----
+MIIBKDCBzgIBADAoMRgwFgYDVQQDDA9jc3IuZXhhbXBsZS5jb20xDDAKBgNVBAoM
+A3BsczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABGQ/MDjI4WuV9GaO26HFY4VC
++UIA/bqPGZEqaDifIK3wDvc8ruDmeg2DLSK9x534+cZphEBqYOaZvE5Kzha7fICg
+RDBCBgkqhkiG9w0BCQ4xNTAzMDEGA1UdEQQqMCiCD2Nzci5leGFtcGxlLmNvbYcE
+xjNkB4EPY3NyQGV4YW1wbGUuY29tMAoGCCqGSM49BAMCA0kAMEYCIQC9MT+wJ3l9
+Fml4yEEPH8JxnMshotTAxC4uFumsV1MUKAIhAJYy6ReqoMjKWggrReuMpOr48AMq
+m7El8t3y26Df4HmS
+-----END CERTIFICATE REQUEST-----

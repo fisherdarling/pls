@@ -330,7 +330,7 @@ pub fn IssuerView(props: &IssuerProps) -> impl Into<AnyElement<'static>> {
         View(flex_direction: FlexDirection::Column) {
             View() {
                 Text(content: "issuer: ", color: TOP_LEVEL_COLOR) {}
-                Text(content: format!("{}", props.issuer.name))
+                Text(content: props.issuer.name.to_string())
             }
             #(props.id.clone().map(|id| {
                 element! {
