@@ -43,10 +43,6 @@ impl ObjectName {
     pub fn short_name(&self) -> &'static str {
         self.short_name
     }
-
-    pub fn long_name(&self) -> &'static str {
-        self.long_name
-    }
 }
 
 #[cfg(test)]
@@ -62,7 +58,6 @@ mod tests {
     fn lookup() {
         let rsa_sha256 = ObjectName::lookup("1.2.840.113549.1.1.11").unwrap();
         assert_eq!(rsa_sha256.short_name(), "RSA-SHA256");
-        assert_eq!(rsa_sha256.long_name(), "sha256WithRSAEncryption");
 
         let p256 = ObjectName::lookup("1.2.840.10045.3.1.7").unwrap();
         assert_eq!(p256.short_name(), "prime256v1");

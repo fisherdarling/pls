@@ -24,8 +24,6 @@ use super::{
 };
 use crate::pem::encode_pem;
 
-const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
-
 impl SimplePrivateKey {
     /// Parses a DER encoded private key like BoringSSL's `d2i_AutoPrivateKey`:
     /// as a PKCS#8 `PrivateKeyInfo` or, failing that, as a legacy SEC1 EC,
@@ -68,7 +66,7 @@ impl SimplePrivateKey {
         let algorithm = info.algorithm.oid.to_string();
 
         match algorithm.as_str() {
-            RSA_ENCRYPTION => {
+            key_type::RSA => {
                 ensure!(params == Some(AnyRef::NULL), "invalid RSA parameters");
                 let key = RsaPrivateKey::from_der(info.private_key)
                     .map_err(|e| eyre!("parsing RSAPrivateKey: {e}"))?;
@@ -181,7 +179,7 @@ fn rsa(key: RsaPrivateKey) -> Result<SimplePrivateKey> {
     };
     // Like `rsa_priv_encode`.
     let algorithm = AlgorithmIdentifierRef {
-        oid: ObjectIdentifier::new_unwrap(RSA_ENCRYPTION),
+        oid: ObjectIdentifier::new_unwrap(key_type::RSA),
         parameters: Some(AnyRef::NULL),
     };
     let pem = pkcs8_pem(algorithm, &key.to_der()?)?;

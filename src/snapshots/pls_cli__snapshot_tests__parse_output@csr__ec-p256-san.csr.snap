@@ -25,7 +25,7 @@ input_file: test-data/csr/ec-p256-san.csr
       },
       "public_key": {
         "bits": 256,
-        "curve": "id-ecPublicKey",
+        "curve": "EC",
         "type": "ec",
         "group": "P-256",
         "key": "02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a68389f20adf0",
@@ -48,7 +48,7 @@ input_file: test-data/csr/ec-p256-san.csr
      dns: csr.example.com
      ip: 198.51.100.7
      email: csr@example.com
- public key: id-ecPublicKey (256 bits)
+ public key: EC (256 bits)
      group: P-256
      key: 02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a
           68389f20adf0

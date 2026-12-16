@@ -279,7 +279,7 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
         View(flex_direction: FlexDirection::Column) {
             View(gap: 1) {
                 Text(content: "public key:", color: TOP_LEVEL_COLOR) {}
-                Text(content: format!("{} ({} bits)", props.public_key.curve.name().short_name(), props.public_key.bits))
+                Text(content: format!("{} ({} bits)", props.public_key.key_type.name(), props.public_key.bits))
             }
             View(margin_left: 4) {
                 #(public_key_element)

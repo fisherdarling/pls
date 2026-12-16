@@ -43,7 +43,7 @@ input_file: test-data/certs/pems.json
       "aki": "748580c066c7df37decfbd2937aa031dbeedcd17",
       "public_key": {
         "bits": 256,
-        "curve": "id-ecPublicKey",
+        "curve": "EC",
         "type": "ec",
         "group": "P-256",
         "key": "028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a828d37260707",
@@ -102,7 +102,7 @@ input_file: test-data/certs/pems.json
       "aki": "4e2254201895e6e36ee60ffafab912ed06178f39",
       "public_key": {
         "bits": 2048,
-        "curve": "rsa",
+        "curve": "RSA",
         "type": "rsa",
         "size": 2048,
         "modulus": "ccf710624fa6bb636fed905256c56d277b7a12568af1f4f9d6e7e18fbd95abf260411570db1200fa270ab557385b7db2519371950e6a41945b351bfa7bfabbc5be2430fe56efc4f37d97e314f5144dcba710f216eaab22f031221161699026ba78d9971fe37d66ab75449573c8acffef5d0a8a5943e1acb23a0ff348fcd76b37c163dcde46d6db45fe7d23fd90e851071e51a35fed4946547f2c88c5f4139c97153c03e8a139dc690c32c1af16574c9447427ca2c89c7de6d44d54af4299a8c104c2779cd648e4ce11e02a8099f04370cf3f766bd14c49ab245ec20d82fd46a8ab6c93cc6252427592f89afa5e5eb2b061e51f1fb97f0998e83dfa837f4769a1",
@@ -156,7 +156,7 @@ input_file: test-data/certs/pems.json
      serial: 027dc8c5e17294aec9ed3f67728e8a08
  not before: 2025-01-02T00:00:00Z ([time relative])
  not after:  2026-01-21T23:59:59Z ([time relative])
- public key: id-ecPublicKey (256 bits)
+ public key: EC (256 bits)
      group: P-256
      key: 028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a
           828d37260707

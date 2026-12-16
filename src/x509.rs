@@ -24,7 +24,7 @@ use x509_parser::{
     time::ASN1Time,
 };
 
-pub use public_key::Curve;
+pub use public_key::{Curve, KeyType};
 
 use crate::{objects::ObjectName, pem::encode_pem};
 
@@ -206,8 +206,9 @@ impl Fingerprints {
 #[derive(Debug, Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimplePublicKey {
     pub bits: usize,
-    #[serde(flatten)]
-    pub curve: SimpleCurve,
+    /// Named `curve` in the JSON output for compatibility.
+    #[serde(rename = "curve")]
+    pub key_type: KeyType,
     #[serde(flatten)]
     pub kind: SimplePublicKeyKind,
     pub pem: String,
@@ -217,7 +218,7 @@ impl Default for SimplePublicKey {
     fn default() -> Self {
         SimplePublicKey {
             bits: 0,
-            curve: SimpleCurve::new(ObjectName::lookup_or_undef(public_key::key_type::RSA)),
+            key_type: KeyType::Rsa,
             kind: SimplePublicKeyKind::RSA {
                 size: 0,
                 modulus: "".to_string(),
@@ -433,36 +434,6 @@ impl From<&X509Certificate<'_>> for SimpleKeyUsage {
     }
 }
 
-#[derive(Clone, Serialize, Hash, PartialEq, Eq)]
-pub struct SimpleCurve {
-    #[serde(serialize_with = "serialize_object_name")]
-    curve: ObjectName,
-}
-
-impl Default for SimpleCurve {
-    fn default() -> Self {
-        SimpleCurve {
-            curve: ObjectName::UNDEF,
-        }
-    }
-}
-
-impl std::fmt::Debug for SimpleCurve {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "{}", self.curve.long_name())
-    }
-}
-
-impl SimpleCurve {
-    pub fn new(curve: ObjectName) -> Self {
-        Self { curve }
-    }
-
-    pub fn name(&self) -> ObjectName {
-        self.curve
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Hash, PartialEq, Eq)]
 pub struct SimplePrivateKey {
     pub bits: usize,
@@ -547,13 +518,6 @@ impl SimpleCsr {
             pem: encode_pem("CERTIFICATE REQUEST", der),
         })
     }
-}
-
-fn serialize_object_name<S>(name: &ObjectName, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    serializer.serialize_str(name.long_name())
 }
 
 #[cfg(test)]
