@@ -381,7 +381,7 @@ fn ec(curve: Option<Curve>, key: EcPrivateKey) -> Result<SimplePrivateKey> {
 
     let pub_key = curve.public_key(key.private_key, key.public_key)?;
     let kind = SimplePrivateKeyKind::EC {
-        group: Some(curve.name()),
+        group: curve,
         pub_key: hex::encode(pub_key),
         // pls prints the hex of BoringSSL's hex of the private key.
         key: hex::encode(bignum::hex(key.private_key)),

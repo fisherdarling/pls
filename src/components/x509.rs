@@ -240,14 +240,10 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
         SimplePublicKeyKind::EC { group, key } => {
             element! {
                 View(flex_direction: FlexDirection::Column) {
-                    #(group.map(|group| {
-                        element! {
-                            View() {
-                                Text(content: "group: ") {}
-                                Text(content: group.short_name(), color: HIGHLIGHT_COLOR)
-                            }
-                        }
-                    }))
+                    View() {
+                        Text(content: "group: ") {}
+                        Text(content: group.name(), color: HIGHLIGHT_COLOR)
+                    }
                     View(gap: 1) {
                         Text(content: "key:") {}
                         View(width: KEY_WIDTH) {

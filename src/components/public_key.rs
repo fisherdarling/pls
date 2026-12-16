@@ -77,7 +77,7 @@ pub fn PublicKeyView(props: &PublicKeyProps) -> impl Into<AnyElement<'static>> {
             }
         }
         SimplePublicKeyKind::EC { group, key } => {
-            let group = group.map(|g| g.short_name()).unwrap_or("unknown");
+            let group = group.name();
 
             element! {
                 View(flex_direction: FlexDirection::Column) {

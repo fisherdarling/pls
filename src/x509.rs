@@ -24,6 +24,8 @@ use x509_parser::{
     time::ASN1Time,
 };
 
+pub use public_key::Curve;
+
 use crate::{objects::ObjectName, pem::encode_pem};
 
 #[derive(Default, Debug, Clone, Serialize)]
@@ -243,8 +245,7 @@ pub enum SimplePublicKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_opt_object_name")]
-        group: Option<ObjectName>,
+        group: Curve,
         key: String,
     },
     Ed25519 {
@@ -507,8 +508,7 @@ pub enum SimplePrivateKeyKind {
         key: String,
     },
     EC {
-        #[serde(serialize_with = "serialize_opt_object_name")]
-        group: Option<ObjectName>,
+        group: Curve,
         pub_key: String,
         key: String,
     },
@@ -554,16 +554,6 @@ where
     S: serde::Serializer,
 {
     serializer.serialize_str(name.long_name())
-}
-
-fn serialize_opt_object_name<S>(name: &Option<ObjectName>, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    match name {
-        Some(name) => serialize_object_name(name, serializer),
-        None => serializer.serialize_none(),
-    }
 }
 
 #[cfg(test)]

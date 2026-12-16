@@ -2,6 +2,7 @@
 
 use color_eyre::eyre::{bail, eyre, Result};
 use p256::elliptic_curve;
+use serde::{Serialize, Serializer};
 use x509_parser::{
     der_parser::asn1_rs::{Any, FromDer, Tag},
     prelude::SubjectPublicKeyInfo,
@@ -68,7 +69,7 @@ impl SimplePublicKey {
                     .ok_or_else(|| eyre!("EC public key without a named curve"))?;
                 let curve = Curve::from_oid(&curve.to_id_string())?;
                 let kind = SimplePublicKeyKind::EC {
-                    group: Some(curve.name()),
+                    group: curve,
                     key: hex::encode(curve.compress_point(&spki.subject_public_key.data)?),
                 };
                 (curve.bits(), key_type::EC, kind)
@@ -119,8 +120,8 @@ fn rsa_kind(rsa: &RSAPublicKey) -> SimplePublicKeyKind {
 }
 
 /// The elliptic curves BoringSSL supports.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Curve {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Curve {
     P224,
     P256,
     P384,
@@ -148,9 +149,15 @@ impl Curve {
         }
     }
 
-    /// BoringSSL's name, e.g. `prime256v1` for P-256.
-    pub(crate) fn name(self) -> ObjectName {
-        ObjectName::lookup_or_undef(self.oid())
+    /// The curve's NIST name, which is also what `pls connect` shows for a
+    /// key exchange on it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Curve::P224 => "P-224",
+            Curve::P256 => "P-256",
+            Curve::P384 => "P-384",
+            Curve::P521 => "P-521",
+        }
     }
 
     /// The size of the group order in bits.
@@ -191,6 +198,12 @@ impl Curve {
             Curve::P384 => compress::<p384::NistP384>(point),
             Curve::P521 => compress::<p521::NistP521>(point),
         }
+    }
+}
+
+impl Serialize for Curve {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.name())
     }
 }
 

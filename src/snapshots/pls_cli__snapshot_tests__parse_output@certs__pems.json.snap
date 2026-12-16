@@ -45,7 +45,7 @@ input_file: test-data/certs/pems.json
         "bits": 256,
         "curve": "id-ecPublicKey",
         "type": "ec",
-        "group": "prime256v1",
+        "group": "P-256",
         "key": "028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a828d37260707",
         "pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgIDx3suTAqNAfpWyuepPf8ujMsY8\nMuNgAnqCjTcmBwdrQC5OCZsWlzY/o/KV7gKb1KG0tYyULpFGeYzqW4bKhg==\n-----END PUBLIC KEY-----\n"
       },
@@ -157,7 +157,7 @@ input_file: test-data/certs/pems.json
  not before: 2025-01-02T00:00:00Z ([time relative])
  not after:  2026-01-21T23:59:59Z ([time relative])
  public key: id-ecPublicKey (256 bits)
-     group: prime256v1
+     group: P-256
      key: 028080f1decb9302a3407e95b2b9ea4f7fcba332c63c32e360027a
           828d37260707
  usage: (critical) digital signature, key agreement

@@ -27,7 +27,7 @@ input_file: test-data/csr/ec-p256-san.csr
         "bits": 256,
         "curve": "id-ecPublicKey",
         "type": "ec",
-        "group": "prime256v1",
+        "group": "P-256",
         "key": "02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a68389f20adf0",
         "pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZD8wOMjha5X0Zo7bocVjhUL5QgD9\nuo8ZkSpoOJ8grfAO9zyu4OZ6DYMtIr3Hnfj5xmmEQGpg5pm8TkrOFrt8gA==\n-----END PUBLIC KEY-----\n"
       },
@@ -49,7 +49,7 @@ input_file: test-data/csr/ec-p256-san.csr
      ip: 198.51.100.7
      email: csr@example.com
  public key: id-ecPublicKey (256 bits)
-     group: prime256v1
+     group: P-256
      key: 02643f3038c8e16b95f4668edba1c5638542f94200fdba8f19912a
           68389f20adf0
  signature: ecdsa-with-SHA256
