@@ -8,21 +8,16 @@
 
 mod table;
 
-/// The names of an object identifier.
+/// The name of an object identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ObjectName {
     oid: &'static str,
     short_name: &'static str,
-    long_name: &'static str,
 }
 
 impl ObjectName {
-    const fn new(oid: &'static str, short_name: &'static str, long_name: &'static str) -> Self {
-        Self {
-            oid,
-            short_name,
-            long_name,
-        }
+    const fn new(oid: &'static str, short_name: &'static str) -> Self {
+        Self { oid, short_name }
     }
 
     /// Looks up the names of an OID in dotted form, e.g. `1.2.840.10045.2.1`.
