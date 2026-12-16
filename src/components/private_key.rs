@@ -105,7 +105,7 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
             pub_key,
             key,
         } => {
-            let group = group.and_then(|g| g.short_name().ok()).unwrap_or("unknown");
+            let group = group.map(|g| g.short_name()).unwrap_or("unknown");
 
             element! {
                 View(flex_direction: FlexDirection::Column) {
@@ -134,24 +134,6 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     View() {
                         Text(content: "type: ", color: TOP_LEVEL_COLOR)
                         Text(content: "Ed25519 Private Key", color: HIGHLIGHT_COLOR)
-                    }
-                    View() {
-                        Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: pub_key.to_string(), )
-                    }
-                    View() {
-                        Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: key.to_string(), )
-                    }
-                }
-            }
-        }
-        SimplePrivateKeyKind::Ed448 { pub_key, key } => {
-            element! {
-                View(flex_direction: FlexDirection::Column) {
-                    View() {
-                        Text(content: "type: ", color: TOP_LEVEL_COLOR)
-                        Text(content: "Ed448 Private Key", color: HIGHLIGHT_COLOR)
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)

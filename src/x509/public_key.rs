@@ -3,7 +3,7 @@
 use color_eyre::eyre::{bail, eyre, Result};
 use p256::elliptic_curve;
 use x509_parser::{
-    der_parser::asn1_rs::{Any, FromDer, Oid, Tag},
+    der_parser::asn1_rs::{Any, FromDer, Tag},
     prelude::SubjectPublicKeyInfo,
     public_key::{PublicKey, RSAPublicKey},
 };
@@ -58,13 +58,15 @@ impl SimplePublicKey {
                 (bignum::num_bits(p), key_type::DSA, kind)
             }
             key_type::EC => {
+                // Like BoringSSL, only named curves are supported here, unlike
+                // for private keys.
                 let curve = spki
                     .algorithm
                     .parameters
                     .as_ref()
                     .and_then(|params| params.as_oid().ok())
                     .ok_or_else(|| eyre!("EC public key without a named curve"))?;
-                let curve = Curve::from_oid(&curve)?;
+                let curve = Curve::from_oid(&curve.to_id_string())?;
                 let kind = SimplePublicKeyKind::EC {
                     group: Some(curve.name()),
                     key: hex::encode(curve.compress_point(&spki.subject_public_key.data)?),
@@ -126,8 +128,9 @@ pub(crate) enum Curve {
 }
 
 impl Curve {
-    pub(crate) fn from_oid(oid: &Oid) -> Result<Self> {
-        Ok(match oid.to_id_string().as_str() {
+    /// The curve with an OID in dotted form, e.g. `1.2.840.10045.3.1.7`.
+    pub(crate) fn from_oid(oid: &str) -> Result<Self> {
+        Ok(match oid {
             "1.3.132.0.33" => Curve::P224,
             "1.2.840.10045.3.1.7" => Curve::P256,
             "1.3.132.0.34" => Curve::P384,
@@ -136,7 +139,7 @@ impl Curve {
         })
     }
 
-    fn oid(self) -> &'static str {
+    pub(crate) fn oid(self) -> &'static str {
         match self {
             Curve::P224 => "1.3.132.0.33",
             Curve::P256 => "1.2.840.10045.3.1.7",
@@ -169,6 +172,10 @@ impl Curve {
                 elliptic_curve::sec1::FromEncodedPoint<C> + elliptic_curve::sec1::ToEncodedPoint<C>,
             elliptic_curve::FieldBytesSize<C>: elliptic_curve::sec1::ModulusSize,
         {
+            // BoringSSL only supports the compressed and uncompressed forms.
+            if !matches!(point.first(), Some(0x02..=0x04)) {
+                bail!("invalid EC point");
+            }
             let key = elliptic_curve::PublicKey::<C>::from_sec1_bytes(point)
                 .map_err(|_| eyre!("invalid EC point"))?;
             Ok(
@@ -231,4 +238,27 @@ pub(crate) fn dsa_size(q: &[u8]) -> usize {
     let integer_len = 1 + der_len_len(order_len + 1) + 1 + order_len;
     let value_len = 2 * integer_len;
     1 + der_len_len(value_len) + value_len
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_compressed_and_uncompressed_points() {
+        // The P-256 generator.
+        let x = hex::decode("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296")
+            .unwrap();
+        let y = hex::decode("4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")
+            .unwrap();
+
+        let compressed = [&[0x03], x.as_slice()].concat();
+        let uncompressed = [&[0x04], x.as_slice(), y.as_slice()].concat();
+        let compact = [&[0x05], x.as_slice()].concat();
+
+        let curve = Curve::P256;
+        assert_eq!(curve.compress_point(&compressed).unwrap(), compressed);
+        assert_eq!(curve.compress_point(&uncompressed).unwrap(), compressed);
+        assert!(curve.compress_point(&compact).is_err());
+    }
 }
