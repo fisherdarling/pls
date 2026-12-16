@@ -38,23 +38,23 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     }
                     View() {
                         Text(content: "exponent: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", exponent), )
+                        Text(content: exponent.to_string(), )
                     }
                     View() {
                         Text(content: "modulus: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", modulus), )
+                        Text(content: modulus.to_string(), )
                     }
                     View() {
                         Text(content: "p: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", p), )
+                        Text(content: p.to_string(), )
                     }
                     View() {
                         Text(content: "q: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", q), )
+                        Text(content: q.to_string(), )
                     }
                     View() {
                         Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
+                        Text(content: key.to_string(), )
                     }
                 }
             }
@@ -79,23 +79,23 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     }
                     View() {
                         Text(content: "p: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", p), )
+                        Text(content: p.to_string(), )
                     }
                     View() {
                         Text(content: "q: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", q), )
+                        Text(content: q.to_string(), )
                     }
                     View() {
                         Text(content: "g: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", g), )
+                        Text(content: g.to_string(), )
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
+                        Text(content: pub_key.to_string(), )
                     }
                     View() {
                         Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
+                        Text(content: key.to_string(), )
                     }
                 }
             }
@@ -115,15 +115,15 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     }
                     View() {
                         Text(content: "group: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", group), )
+                        Text(content: group.to_string(), )
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
+                        Text(content: pub_key.to_string(), )
                     }
                     View() {
                         Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
+                        Text(content: key.to_string(), )
                     }
                 }
             }
@@ -137,11 +137,11 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
+                        Text(content: pub_key.to_string(), )
                     }
                     View() {
                         Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
+                        Text(content: key.to_string(), )
                     }
                 }
             }
@@ -155,11 +155,11 @@ pub fn PrivateKeyView(props: &PrivateKeyProps) -> impl Into<AnyElement<'static>>
                     }
                     View() {
                         Text(content: "pub_key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", pub_key), )
+                        Text(content: pub_key.to_string(), )
                     }
                     View() {
                         Text(content: "key: ", color: TOP_LEVEL_COLOR)
-                        Text(content: format!("{}", key), )
+                        Text(content: key.to_string(), )
                     }
                 }
             }
