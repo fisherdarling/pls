@@ -1,6 +1,11 @@
 #![allow(dead_code)]
 use std::{borrow::Cow, convert::Infallible, ops::Range, str::FromStr, sync::LazyLock};
 
+use base64::{
+    alphabet,
+    engine::{GeneralPurpose, GeneralPurposeConfig},
+    Engine as _,
+};
 use boring::{
     ec::EcKey,
     pkey::{PKey, Private, Public},
@@ -8,6 +13,13 @@ use boring::{
     x509::{X509Req, X509},
 };
 use regex::bytes::{Regex, RegexBuilder};
+
+/// Standard, padded base64 which, like BoringSSL, accepts non-zero trailing
+/// bits in the final quantum. Many PEM encoders produce these.
+const BASE64: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new().with_decode_allow_trailing_bits(true),
+);
 
 static PEM_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     RegexBuilder::new(
@@ -29,7 +41,7 @@ fn extract_raw_pems(data: &[u8]) -> impl Iterator<Item = anyhow::Result<RawPem<'
 
         let label = header_label.as_bytes();
         let cleaned_data = REMOVE_WHITESPACE.replace_all(cert_data.as_bytes(), b"");
-        let data = boring::base64::decode_block(&String::from_utf8_lossy(&cleaned_data))?;
+        let data = BASE64.decode(&cleaned_data)?;
 
         Ok(RawPem {
             span: pem.range(),
