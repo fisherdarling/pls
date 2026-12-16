@@ -3,9 +3,9 @@ use std::time::Instant;
 use boring::ssl::{SslConnector, SslMethod, SslVerifyMode};
 use color_eyre::eyre::Context;
 
+use super::connection::{Connection, Time, Transport};
 use crate::commands::Format;
 use crate::components::connection::{print_tls_connection_with_certs, ConnectionWithCerts};
-use crate::connection::{Connection, Time, Transport};
 use crate::x509::SimpleCert;
 
 use super::{parse_host, Connect};
@@ -75,7 +75,7 @@ pub(super) async fn run(cmd: &Connect, format: Format) -> color_eyre::Result<()>
         };
 
         if let Some(cert) = certs.first_mut() {
-            cert.apply_verify_result(tls.ssl().verify_result());
+            cert.apply_verify_result(tls.ssl().verify_result().map_err(|e| e.to_string()));
         }
 
         if cmd.no_cert {

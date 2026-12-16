@@ -7,6 +7,7 @@ use url::Url;
 
 use super::{CommandExt, Format};
 
+pub(crate) mod connection;
 mod quic;
 mod tcp;
 
