@@ -5,7 +5,7 @@ use p256::elliptic_curve;
 use x509_parser::{
     der_parser::asn1_rs::{Any, FromDer, Oid, Tag},
     prelude::SubjectPublicKeyInfo,
-    public_key::PublicKey,
+    public_key::{PublicKey, RSAPublicKey},
 };
 
 use super::{bignum, SimpleCurve, SimplePublicKey, SimplePublicKeyKind};
@@ -38,12 +38,7 @@ impl SimplePublicKey {
                 let PublicKey::RSA(rsa) = spki.parsed()? else {
                     bail!("invalid RSA public key");
                 };
-                let kind = SimplePublicKeyKind::RSA {
-                    size: bignum::num_bytes(rsa.modulus) * 8,
-                    modulus: hex::encode(bignum::minimal(rsa.modulus)),
-                    exponent: bignum::decimal(rsa.exponent),
-                };
-                (bignum::num_bits(rsa.modulus), key_type::RSA, kind)
+                (bignum::num_bits(rsa.modulus), key_type::RSA, rsa_kind(&rsa))
             }
             key_type::DSA => {
                 let params = spki
@@ -95,6 +90,29 @@ impl SimplePublicKey {
             kind,
             pem: encode_pem("PUBLIC KEY", der),
         })
+    }
+}
+
+impl SimplePublicKey {
+    /// Parses a DER encoded PKCS#1 `RSAPublicKey`.
+    pub fn from_rsa_public_key_der(der: &[u8]) -> Result<Self> {
+        let (_, rsa) =
+            RSAPublicKey::from_der(der).map_err(|e| eyre!("parsing RSA public key: {e}"))?;
+
+        Ok(SimplePublicKey {
+            bits: bignum::num_bits(rsa.modulus),
+            curve: SimpleCurve::new(ObjectName::lookup_or_undef(key_type::RSA)),
+            kind: rsa_kind(&rsa),
+            pem: encode_pem("RSA PUBLIC KEY", der),
+        })
+    }
+}
+
+fn rsa_kind(rsa: &RSAPublicKey) -> SimplePublicKeyKind {
+    SimplePublicKeyKind::RSA {
+        size: bignum::num_bytes(rsa.modulus) * 8,
+        modulus: hex::encode(bignum::minimal(rsa.modulus)),
+        exponent: bignum::decimal(rsa.exponent),
     }
 }
 

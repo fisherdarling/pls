@@ -6,7 +6,6 @@ use color_eyre::eyre::Context;
 use super::connection::{Connection, Time, Transport};
 use crate::commands::Format;
 use crate::components::connection::{print_tls_connection_with_certs, ConnectionWithCerts};
-use crate::x509::SimpleCert;
 
 use super::{parse_host, Connect};
 
@@ -63,16 +62,17 @@ pub(super) async fn run(cmd: &Connect, format: Format) -> color_eyre::Result<()>
 
     let tls_connection = Connection::from((Transport::TCP, time, tls.ssl()));
     if !cmd.rpk {
-        let mut certs = if cmd.chain {
+        let ders = if cmd.chain {
             let chain = tls.ssl().peer_cert_chain().unwrap();
-            chain
-                .into_iter()
-                .map(ToOwned::to_owned)
-                .map(SimpleCert::from)
-                .collect()
+            chain.into_iter().map(|cert| cert.to_der()).collect()
         } else {
-            vec![SimpleCert::from(tls.ssl().peer_certificate().unwrap())]
+            vec![tls.ssl().peer_certificate().unwrap().to_der()]
         };
+        let ders = ders
+            .into_iter()
+            .collect::<Result<Vec<_>, _>>()
+            .context("encoding peer certificates")?;
+        let mut certs = super::parse_peer_certs(ders.iter().map(Vec::as_slice));
 
         if let Some(cert) = certs.first_mut() {
             cert.apply_verify_result(tls.ssl().verify_result().map_err(|e| e.to_string()));

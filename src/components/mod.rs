@@ -56,24 +56,15 @@ impl ParseResult {
             tracing::debug!("parsing pem: {:?}", pem);
 
             match pem.into_parsed_pem() {
-                ParsedPem::Cert(cert) => parse_result.certs.push(SimpleCert::from(cert)),
-                ParsedPem::CertReq(csr) => parse_result.csrs.push(SimpleCsr::from(csr)),
+                ParsedPem::Cert(cert) => parse_result.certs.push(cert),
+                ParsedPem::CertReq(csr) => parse_result.csrs.push(csr),
                 ParsedPem::PrivateKey(key) => {
                     parse_result.private_keys.push(SimplePrivateKey::from(key))
                 }
                 ParsedPem::RsaPrivateKey(key) => {
                     parse_result.private_keys.push(SimplePrivateKey::from(key))
                 }
-                ParsedPem::PublicKey(key) => {
-                    let der = key.public_key_to_der();
-                    match der
-                        .map_err(Into::into)
-                        .and_then(|der| SimplePublicKey::from_spki_der(&der))
-                    {
-                        Ok(key) => parse_result.public_keys.push(key),
-                        Err(err) => tracing::warn!("unsupported public key: {err}"),
-                    }
-                }
+                ParsedPem::PublicKey(key) => parse_result.public_keys.push(key),
                 variant => {
                     tracing::warn!("unsupported pem variant: {:?}", variant);
                 }

@@ -13,7 +13,6 @@ use boring::{
     nid::Nid,
     pkey::{Id, PKey, Private},
     rsa::Rsa,
-    x509::{X509Req, X509},
 };
 use color_eyre::eyre::{eyre, Result};
 use jiff::{Timestamp, Unit};
@@ -91,12 +90,6 @@ impl SimpleCert {
             fingerprints: Fingerprints::of(der),
             pem: encode_pem("CERTIFICATE", der),
         })
-    }
-}
-
-impl From<X509> for SimpleCert {
-    fn from(cert: X509) -> Self {
-        Self::from_der(&cert.to_der().unwrap()).unwrap()
     }
 }
 
@@ -655,12 +648,6 @@ impl SimpleCsr {
             },
             pem: encode_pem("CERTIFICATE REQUEST", der),
         })
-    }
-}
-
-impl From<X509Req> for SimpleCsr {
-    fn from(csr: X509Req) -> Self {
-        Self::from_der(&csr.to_der().unwrap()).unwrap()
     }
 }
 
