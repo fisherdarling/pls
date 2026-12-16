@@ -117,11 +117,13 @@ fn compat_print(oneline: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use x509_parser::prelude::FromDer;
-
     use super::*;
-    use crate::pem::Label;
 
+    // The tests comparing against boring only build when it's a dependency.
+    #[cfg(feature = "connect")]
+    use {crate::pem::Label, x509_parser::prelude::FromDer};
+
+    #[cfg(feature = "connect")]
     /// Compares against boring for every name in the test certs.
     #[test]
     fn matches_boring() {
@@ -143,6 +145,7 @@ mod tests {
         assert!(checked > 10);
     }
 
+    #[cfg(feature = "connect")]
     fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
         let mut out = vec![tag];
         out.extend(der_length(value.len()));
@@ -150,9 +153,11 @@ mod tests {
         out
     }
 
+    #[cfg(feature = "connect")]
     /// An attribute's `(oid, value tag, value)`.
     type Attribute<'a> = (&'a [u8], u8, &'a [u8]);
 
+    #[cfg(feature = "connect")]
     /// A Name with a single RDN per attribute.
     fn name_der(attributes: &[Attribute]) -> Vec<u8> {
         let rdns: Vec<u8> = attributes
@@ -165,6 +170,7 @@ mod tests {
         tlv(0x30, &rdns)
     }
 
+    #[cfg(feature = "connect")]
     /// Compares against boring for names with unusual value types.
     #[test]
     fn matches_boring_for_unusual_values() {

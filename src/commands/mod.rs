@@ -1,5 +1,6 @@
 use std::io::IsTerminal as _;
 
+#[cfg(feature = "connect")]
 pub mod connect;
 pub mod parse;
 

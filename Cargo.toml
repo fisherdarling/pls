@@ -15,14 +15,31 @@ pkg-url = "{ repo }/releases/download/v{ version }/pls-{ target }{ archive-suffi
 pkg-fmt = "tgz"
 bin-dir = "{ bin }{ binary-ext }"
 
+[features]
+default = ["connect"]
+# `pls connect`. This is the only part of pls that uses BoringSSL, so
+# building without it needs no C toolchain.
+connect = [
+  "dep:boring",
+  "dep:boring-sys",
+  "dep:tokio-boring",
+  "dep:tokio-quiche",
+  "dep:url",
+  "tokio/net",
+  "tokio/time",
+]
+
 [dependencies]
 anyhow = "1.0.95"
 base64 = "0.22"
-boring = { version = "4.14", features = [
+boring = { version = "4.14", optional = true, features = [
   "rpk",
   "pq-experimental",
 ] }
-boring-sys = { version = "4.14", features = ["rpk", "pq-experimental"] }
+boring-sys = { version = "4.14", optional = true, features = [
+  "rpk",
+  "pq-experimental",
+] }
 clap = { version = "4.5.23", features = ["derive"] }
 clap-verbosity-flag = { version = "3.0.2", features = ["tracing"] }
 color-eyre = "0.6.3"
@@ -50,15 +67,13 @@ sha2 = "0.10"
 tokio = { version = "1", default-features = false, features = [
   "rt",
   "macros",
-  "net",
-  "time",
   "rt-multi-thread",
 ] }
-tokio-boring = "4.14"
-tokio-quiche = "0.19"
+tokio-boring = { version = "4.14", optional = true }
+tokio-quiche = { version = "0.19", optional = true }
 tracing = "0.1.41"
 tracing-subscriber = "0.3.19"
-url = "2.5.4"
+url = { version = "2.5.4", optional = true }
 x509-parser = "0.18"
 
 [patch.crates-io]

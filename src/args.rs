@@ -1,5 +1,7 @@
+#[cfg(feature = "connect")]
+use crate::commands::connect::Connect;
 use crate::{
-    commands::{connect::Connect, parse::Parse, Format},
+    commands::{parse::Parse, Format},
     CommandExt,
 };
 use clap::{Parser, Subcommand};
@@ -56,6 +58,7 @@ impl Cli {
 #[derive(Default, Debug, Clone, Subcommand)]
 pub enum Command {
     Parse(Parse),
+    #[cfg(feature = "connect")]
     Connect(Connect),
     #[default]
     #[clap(skip)]
@@ -66,6 +69,7 @@ impl Command {
     pub async fn run(self, format: Format) -> color_eyre::Result<()> {
         match self {
             Command::Parse(cert) => cert.run(format).await,
+            #[cfg(feature = "connect")]
             Command::Connect(connect) => connect.run(format).await,
             Command::NoCommand => {
                 let mut clap_command = <Cli as clap::CommandFactory>::command();

@@ -47,6 +47,7 @@ pub struct SimpleCert {
 impl SimpleCert {
     /// Records the result of verifying this cert during a TLS handshake, with
     /// the error message on failure.
+    #[cfg(feature = "connect")]
     pub fn apply_verify_result(&mut self, verify_result: Result<(), String>) {
         if let Err(err) = verify_result {
             self.validity.valid = Some(false);
